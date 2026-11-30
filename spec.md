@@ -5,11 +5,11 @@
 Version 0.2 (planning)  |  30 Nov 2026  |  Platform: Make + Anthropic Claude + Google Sheets + Google Contacts + GitHub Pages
 
 > **Status of this project**
-> Done: this specification, the architecture diagram (spend-tracker-architecture.drawio) and a fake-data Google Sheet file (spend-tracker-fake-data.xlsx).
+> Done: this specification, the architecture document with flow diagrams (Architecture.md) and a fake-data Google Sheet file (spend-tracker-fake-data.xlsx).
 >
 > Not built yet: the Make scenarios, the dashboard page and the GitHub repository. This document is the plan they will be built from.
 >
-> Later: this text becomes spec.md, and the flow, database and dashboard sections become architecture.md in the same GitHub repository.
+> The flow, database and dashboard sections of this specification are summarized, with diagrams, in Architecture.md in the same GitHub repository.
 
 ## 1. Purpose and scope
 
@@ -39,7 +39,7 @@ The Spend Tracker Agent captures every payment a user makes from their phone, cl
 
 ## 2. How to read the flow
 
-A "flow" is a diagram that answers three questions: **what starts the agent** (the trigger), **what happens next** (steps, decisions, tools) and **where it ends** (the output). The full diagram is in spend-tracker-architecture.drawio (open it in draw.io). In words:
+A "flow" is a diagram that answers three questions: **what starts the agent** (the trigger), **what happens next** (steps, decisions, tools) and **where it ends** (the output). The full diagrams are in [Architecture.md](Architecture.md) (Mermaid diagrams, rendered by GitHub). In words:
 
 - **Start:** the user's phone shows a Bit "transfer completed" notification. An Android automation app (MacroDroid) sends its text to a Make webhook.
 - **Check and clean:** Make verifies a secret token (a password-like string only the phone and Make know), extracts payee, amount and date, and builds a unique id (a hash that Make calculates).
@@ -60,7 +60,7 @@ A "flow" is a diagram that answers three questions: **what starts the agent** (t
 | Memory / database | Google Sheets | One tab per month for transactions, a Payees tab (taught rules), a Categories tab and an optional Contacts tab. |
 | Contacts | Google Contacts (through Make) | The user's contact names, searched at run time to recognize people. Fallback: a names-only Contacts tab. |
 | Dashboard | Static HTML + JavaScript on GitHub Pages | Monthly bar chart, payment list and drag-and-drop correction. |
-| Repository | GitHub | spec.md, architecture.md, diagram, dashboard code, sample data. |
+| Repository | GitHub | spec.md, Architecture.md (with the diagrams), dashboard code, sample data. |
 
 ## 4. Triggers and input
 
@@ -267,7 +267,7 @@ CONTACT CANDIDATES: {{up to 7 contact names, or 15 for a very common family name
 
 ### 7.1 Scenario 1: Ingest payment
 
-Trigger: webhook (instant). Steps in order; the numbers match the architecture diagram.
+Trigger: webhook (instant). Steps in order; the numbers match the scenario 1 diagram in Architecture.md.
 
 | **#** | **Module** | **Settings / what it includes** |
 | --- | --- | --- |
@@ -390,9 +390,9 @@ Categories: ten rows with key, display_name_en, display_name_he and color; used 
 
 ```
 spend-tracker/
-  spec.md                     (this document, converted)
-  architecture.md             (flow, DB, dashboard, with the diagram)
-  docs/architecture.drawio    (the draw.io file)
+  spec.md                     (this document)
+  Architecture.md             (flow, DB, dashboard, with Mermaid diagrams)
+  docs/image1.png             (screenshot of the Bit notification)
   dashboard/index.html        (published with GitHub Pages)
   dashboard/app.js, style.css
   sample-data/spend-tracker-fake-data.xlsx
@@ -457,7 +457,7 @@ Live test: send 1 NIS by Bit to another Bit user (for example a family member). 
 
 ## 13. Build order
 
-- Create the GitHub repo and add this spec, the diagram and the sample data.
+- Create the GitHub repo and add this spec, Architecture.md and the sample data.
 - Import the fake-data file into Google Sheets (File > Import) and keep the tab names exactly as they are.
 - Create an Anthropic Console API key and add it as a Make connection; add a Google connection (Sheets and Contacts) in Make.
 - Build Make scenario 1 and test it with simulated payloads; then set up MacroDroid for the live Bit test.
