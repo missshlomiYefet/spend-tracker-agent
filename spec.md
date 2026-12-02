@@ -541,6 +541,7 @@ spend-tracker-agent/
   README.md                          (overview and dashboard link)
   spec.md                            (this document)
   Architecture.md                    (flow, DB, dashboard, with Mermaid diagrams)
+  spend-tracker-architecture.drawio  (the same flow as an editable draw.io diagram)
   TESTING.md                         (live test cases for reviewers)
   docs/index.html                    (the dashboard, published with GitHub Pages)
   docs/image1.png                    (screenshot of the Bit notification)

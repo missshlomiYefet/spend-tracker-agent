@@ -1,0 +1,407 @@
+<mxfile host="Electron">
+  <diagram name="Spend Tracker architecture" id="spend-tracker-1">
+    <mxGraphModel dx="734" dy="362" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="2800" pageHeight="2100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="n2" parent="1" style="text;html=1;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" value="Spend Tracker Agent - architecture and flow (Make + Claude + Google Sheets + GitHub Pages)" vertex="1">
+          <mxGeometry height="40" width="1800" x="20" y="10" as="geometry" />
+        </mxCell>
+        <mxCell id="n3" parent="1" style="swimlane;html=1;startSize=34;fontSize=14;fontStyle=1;horizontal=1;collapsible=0;swimlaneFillColor=#FFFFFF;fillColor=#F4F8FD;strokeColor=#6c8ebf;" value="1. Android phone (trigger source)" vertex="1">
+          <mxGeometry height="1920" width="580" x="20" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="n4" parent="1" style="swimlane;html=1;startSize=34;fontSize=14;fontStyle=1;horizontal=1;collapsible=0;swimlaneFillColor=#FFFFFF;fillColor=#F7F2FA;strokeColor=#9673a6;" value="2. Make scenario 1: Ingest payment (webhook)" vertex="1">
+          <mxGeometry height="1920" width="590" x="640" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="n5" parent="1" style="swimlane;html=1;startSize=34;fontSize=14;fontStyle=1;horizontal=1;collapsible=0;swimlaneFillColor=#FFFFFF;fillColor=#F3F9F1;strokeColor=#82b366;" value="3. Google Sheet (memory / DB)" vertex="1">
+          <mxGeometry height="1920" width="280" x="1270" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="n6" parent="1" style="swimlane;html=1;startSize=34;fontSize=14;fontStyle=1;horizontal=1;collapsible=0;swimlaneFillColor=#FFFFFF;fillColor=#F7F2FA;strokeColor=#9673a6;" value="4. Make scenario 2: Update category (webhook)" vertex="1">
+          <mxGeometry height="1920" width="590" x="1590" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="n7" parent="1" style="swimlane;html=1;startSize=34;fontSize=14;fontStyle=1;horizontal=1;collapsible=0;swimlaneFillColor=#FFFFFF;fillColor=#FDF4F3;strokeColor=#b85450;" value="5. Dashboard (GitHub Pages)" vertex="1">
+          <mxGeometry height="1920" width="400" x="2220" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="n8" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;align=left;spacingLeft=8;verticalAlign=middle;" value="&lt;b&gt;Bit notification (LIVE)&lt;/b&gt;&lt;br&gt;Title: קיבלו את הכסף שהעברת&lt;br&gt;Body: ההעברה שביצעת ל{payee} בסך {amount} ש&quot;ח ב-{dd/mm} הושלמה בהצלחה!&lt;br&gt;No year, time, note or ID" vertex="1">
+          <mxGeometry height="170" width="250" x="40" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="n9" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;dashed=1;fontSize=12;align=left;spacingLeft=8;verticalAlign=middle;" value="&lt;b&gt;Google Wallet / credit-card notification (DESIGN ONLY)&lt;/b&gt;&lt;br&gt;Simulated payloads, wording assumed&lt;br&gt;card ****1234 shown as last 4 digits" vertex="1">
+          <mxGeometry height="130" width="250" x="40" y="360" as="geometry" />
+        </mxCell>
+        <mxCell id="n10" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;align=left;spacingLeft=8;verticalAlign=middle;" value="&lt;b&gt;MacroDroid (Android automation)&lt;/b&gt;&lt;br&gt;Trigger: notification from the Bit app AND text contains &quot;ההעברה שביצעת&quot;&lt;br&gt;Action: HTTP POST (form-encoded fields) with secret token&lt;br&gt;Every other notification is ignored (privacy)&lt;br&gt;Battery setting: unrestricted" vertex="1">
+          <mxGeometry height="210" width="270" x="320" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="n11" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;dashed=1;fontSize=12;align=left;spacingLeft=8;verticalAlign=middle;" value="&lt;b&gt;Simulated test sender&lt;/b&gt;&lt;br&gt;MacroDroid test button or Postman&lt;br&gt;posts fake Hebrew / card payloads to webhook 1" vertex="1">
+          <mxGeometry height="110" width="270" x="320" y="400" as="geometry" />
+        </mxCell>
+        <mxCell id="e12" edge="1" parent="1" source="n8" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;" target="n10" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e13" edge="1" parent="1" source="n9" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;dashed=1;" target="n10" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n14" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=12;align=left;spacingLeft=8;verticalAlign=middle;" value="&lt;b&gt;1. Custom webhook (trigger)&lt;/b&gt;&lt;br&gt;Receives form fields: token, app, title, text, arrived_at" vertex="1">
+          <mxGeometry height="100" width="300" x="660" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="n15" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;" value="&lt;b&gt;2. Token valid?&lt;/b&gt;&lt;br&gt;(Filter: token = secret)" vertex="1">
+          <mxGeometry height="100" width="300" x="660" y="270" as="geometry" />
+        </mxCell>
+        <mxCell id="n16" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=12;align=left;spacingLeft=8;verticalAlign=middle;" value="&lt;b&gt;3. Normalize (Tools: Set multiple variables)&lt;/b&gt;&lt;br&gt;strip prefix ל, payee, amount (regex), currency = ILS&lt;br&gt;date from arrived_at, method = bit&lt;br&gt;month = YYYY-MM, id = hash(payee|amount|time)" vertex="1">
+          <mxGeometry height="100" width="300" x="660" y="400" as="geometry" />
+        </mxCell>
+        <mxCell id="n17" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=12;align=left;spacingLeft=8;verticalAlign=middle;" value="&lt;b&gt;4. Google Sheets: Add a Sheet&lt;/b&gt;&lt;br&gt;Name = month (YYYY-MM)&lt;br&gt;Error handler: ignore if the tab already exists" vertex="1">
+          <mxGeometry height="100" width="300" x="660" y="530" as="geometry" />
+        </mxCell>
+        <mxCell id="n18" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=12;align=left;spacingLeft=8;verticalAlign=middle;" value="&lt;b&gt;5. Google Sheets: Search Rows&lt;/b&gt;&lt;br&gt;Tab = month, filter id = id&lt;br&gt;(duplicate check)" vertex="1">
+          <mxGeometry height="100" width="300" x="660" y="660" as="geometry" />
+        </mxCell>
+        <mxCell id="n19" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;" value="&lt;b&gt;6. Row found?&lt;/b&gt;&lt;br&gt;(already saved)" vertex="1">
+          <mxGeometry height="100" width="300" x="660" y="790" as="geometry" />
+        </mxCell>
+        <mxCell id="n20" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=12;align=left;spacingLeft=8;verticalAlign=middle;" value="&lt;b&gt;7. Google Sheets: Search Rows + Array aggregator&lt;/b&gt;&lt;br&gt;Tab = Payees: all taught rules&lt;br&gt;(payee, label, typical amount, category, note)&lt;br&gt;-&gt; one JSON list for the prompt" vertex="1">
+          <mxGeometry height="100" width="300" x="660" y="920" as="geometry" />
+        </mxCell>
+        <mxCell id="n21" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=12;align=left;spacingLeft=8;verticalAlign=middle;" value="&lt;b&gt;8. Google Contacts: Search Contacts&lt;/b&gt;&lt;br&gt;Query = last word of the payee&lt;br&gt;keep 15 names max (25 if it is לוי, כהן, מזרחי or פרץ)&lt;br&gt;(fallback: Search Rows on the Contacts tab)&lt;br&gt;+ Array aggregator -&amp;gt; one text" vertex="1">
+          <mxGeometry height="115" width="300" x="660" y="1050" as="geometry" />
+        </mxCell>
+        <mxCell id="n22" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=12;align=left;spacingLeft=8;verticalAlign=middle;" value="&lt;b&gt;9. Anthropic Claude: Create a message&lt;/b&gt;&lt;br&gt;Model claude-sonnet-5-5, effort low, ONE call&lt;br&gt;Web search allowed for unknown businesses (max 2)&lt;br&gt;Prompt = rules + contacts + categories + text" vertex="1">
+          <mxGeometry height="100" width="300" x="660" y="1180" as="geometry" />
+        </mxCell>
+        <mxCell id="n23" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=12;align=left;spacingLeft=8;verticalAlign=middle;" value="&lt;b&gt;10. JSON: Parse JSON&lt;/b&gt;&lt;br&gt;category, confidence, reason, source" vertex="1">
+          <mxGeometry height="100" width="300" x="660" y="1310" as="geometry" />
+        </mxCell>
+        <mxCell id="n24" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;" value="&lt;b&gt;11. Valid category AND&lt;br&gt;confidence &gt;= 0.6?&lt;/b&gt;" vertex="1">
+          <mxGeometry height="100" width="300" x="660" y="1440" as="geometry" />
+        </mxCell>
+        <mxCell id="n25" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=12;align=left;spacingLeft=8;verticalAlign=middle;" value="&lt;b&gt;13. Google Sheets: Add a Row&lt;/b&gt;&lt;br&gt;Tab = month, status = auto&lt;br&gt;(id, timestamp, payee, raw text, amount, currency,&lt;br&gt;method, card_last4, category, confidence)" vertex="1">
+          <mxGeometry height="100" width="300" x="660" y="1570" as="geometry" />
+        </mxCell>
+        <mxCell id="n26" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=12;align=left;spacingLeft=8;verticalAlign=middle;" value="&lt;b&gt;14. Router + Google Sheets: Add a Row&lt;/b&gt;&lt;br&gt;Only if source = web, confidence &gt;= 0.8 and&lt;br&gt;category is not unrecognized: automatic rule in&lt;br&gt;the Payees tab (source = auto_web)" vertex="1">
+          <mxGeometry height="100" width="300" x="660" y="1700" as="geometry" />
+        </mxCell>
+        <mxCell id="n27" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=12;align=left;spacingLeft=8;verticalAlign=middle;" value="&lt;b&gt;15. Webhook response&lt;/b&gt;&lt;br&gt;200 { ok: true }" vertex="1">
+          <mxGeometry height="100" width="300" x="660" y="1830" as="geometry" />
+        </mxCell>
+        <mxCell id="e28" edge="1" parent="1" source="n14" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;" target="n15" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e29" edge="1" parent="1" source="n15" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;" target="n16" value="Yes">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e30" edge="1" parent="1" source="n16" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;" target="n17" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e31" edge="1" parent="1" source="n17" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;" target="n18" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e32" edge="1" parent="1" source="n18" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;" target="n19" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e33" edge="1" parent="1" source="n19" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;" target="n20" value="No">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e34" edge="1" parent="1" source="n20" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;" target="n21" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e35" edge="1" parent="1" source="n21" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;" target="n22" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e36" edge="1" parent="1" source="n22" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;" target="n23" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e37" edge="1" parent="1" source="n23" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;" target="n24" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e38" edge="1" parent="1" source="n24" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;" target="n25" value="Yes">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e39" edge="1" parent="1" source="n25" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;" target="n26" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e40" edge="1" parent="1" source="n26" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;" target="n27" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n41" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=11;" value="Webhook response 403&lt;br&gt;END" vertex="1">
+          <mxGeometry height="90" width="180" x="1030" y="275" as="geometry" />
+        </mxCell>
+        <mxCell id="n42" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=11;" value="Duplicate ignored&lt;br&gt;END" vertex="1">
+          <mxGeometry height="90" width="180" x="1030" y="795" as="geometry" />
+        </mxCell>
+        <mxCell id="n43" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;align=left;spacingLeft=8;verticalAlign=middle;" value="&lt;b&gt;Google Contacts&lt;/b&gt;&lt;br&gt;(user&#39;s phone contacts, synced to the Google account)" vertex="1">
+          <mxGeometry height="90" width="180" x="1030" y="1055" as="geometry" />
+        </mxCell>
+        <mxCell id="n44" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;align=left;spacingLeft=8;verticalAlign=middle;" value="&lt;b&gt;Anthropic API&lt;/b&gt;&lt;br&gt;(Claude Sonnet 5.5 + web search)&lt;br&gt;key stored only in the Make connection" vertex="1">
+          <mxGeometry height="90" width="180" x="1030" y="1185" as="geometry" />
+        </mxCell>
+        <mxCell id="n45" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;align=left;spacingLeft=8;verticalAlign=middle;" value="&lt;b&gt;Web search&lt;/b&gt;&lt;br&gt;(business names only, max 2 searches)" vertex="1">
+          <mxGeometry height="90" width="180" x="1030" y="1315" as="geometry" />
+        </mxCell>
+        <mxCell id="n46" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=12;align=left;spacingLeft=8;verticalAlign=middle;" value="&lt;b&gt;12. Set variable&lt;/b&gt;&lt;br&gt;category = unrecognized" vertex="1">
+          <mxGeometry height="90" width="180" x="1030" y="1445" as="geometry" />
+        </mxCell>
+        <mxCell id="e47" edge="1" parent="1" source="n15" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;" target="n41" value="No">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e48" edge="1" parent="1" source="n19" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;" target="n42" value="Yes">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e49" edge="1" parent="1" source="n21" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;startArrow=block;startFill=1;" target="n43" value="names">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e50" edge="1" parent="1" source="n22" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;startArrow=block;startFill=1;" target="n44" value="prompt / JSON">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e51" edge="1" parent="1" source="n44" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;startArrow=block;startFill=1;" target="n45" value="search">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e52" edge="1" parent="1" source="n24" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;" target="n46" value="No">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e53" edge="1" parent="1" source="n46" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="n25" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1120" y="1620" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e54" edge="1" parent="1" source="n10" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="n14" value="HTTPS POST (form fields + token)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e55" edge="1" parent="1" source="n11" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;dashed=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="n14" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="620" y="455" />
+              <mxPoint x="620" y="210" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n56" parent="1" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=12;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" value="&lt;b&gt;Transactions tabs&lt;/b&gt;&lt;br&gt;one tab per month&lt;br&gt;2026-08 ... 2026-11&lt;br&gt;id, timestamp, payee, raw_notification, amount, currency, method, card_last4, category, confidence, status" vertex="1">
+          <mxGeometry height="270" width="240" x="1290" y="440" as="geometry" />
+        </mxCell>
+        <mxCell id="n57" parent="1" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=12;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" value="&lt;b&gt;Payees tab&lt;/b&gt;&lt;br&gt;(taught memory)&lt;br&gt;payee, your_label, typical_amount, category, note, created, source (user or auto_web)" vertex="1">
+          <mxGeometry height="230" width="240" x="1290" y="800" as="geometry" />
+        </mxCell>
+        <mxCell id="n58" parent="1" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=12;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" value="&lt;b&gt;Categories tab&lt;/b&gt;&lt;br&gt;10 keys + display names + colours:&lt;br&gt;parking, fuel, groceries, shopping_clothes, shopping_toys, shopping_school_equipment, eating_out, extracurricular, donations, unrecognized" vertex="1">
+          <mxGeometry height="300" width="240" x="1290" y="1300" as="geometry" />
+        </mxCell>
+        <mxCell id="n59" parent="1" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=12;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" value="&lt;b&gt;Contacts tab&lt;/b&gt; (optional fallback for step 8)&lt;br&gt;name only: exported Google Contacts names" vertex="1">
+          <mxGeometry height="170" width="240" x="1290" y="1090" as="geometry" />
+        </mxCell>
+        <mxCell id="n60" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=12;" value="No year or card number is stored beyond the last 4 digits. Memory = these tabs; there is no other database." vertex="1">
+          <mxGeometry height="90" width="240" x="1290" y="1630" as="geometry" />
+        </mxCell>
+        <mxCell id="e61" edge="1" parent="1" source="n17" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.2;entryDx=0;entryDy=0;" target="n56" value="add tab">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1245" y="580" />
+              <mxPoint x="1245" y="494" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e62" edge="1" parent="1" source="n18" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="n56" value="read">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1250" y="710" />
+              <mxPoint x="1250" y="575" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e63" edge="1" parent="1" source="n20" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.4;entryDx=0;entryDy=0;" target="n57" value="read rules">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1245" y="970" />
+              <mxPoint x="1245" y="892" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e64" edge="1" parent="1" source="n25" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.85;entryDx=0;entryDy=0;" target="n56" value="write row">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1255" y="1620" />
+              <mxPoint x="1255" y="670" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e65" edge="1" parent="1" source="n26" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.9;entryDx=0;entryDy=0;" target="n57" value="auto rule">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1262" y="1750" />
+              <mxPoint x="1262" y="1007" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n66" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=12;align=left;spacingLeft=8;verticalAlign=middle;" value="&lt;b&gt;1. Custom webhook (trigger)&lt;/b&gt;&lt;br&gt;JSON from dashboard: token, month, id, new_category,&lt;br&gt;remember {payee, label, note, typical_amount}" vertex="1">
+          <mxGeometry height="100" width="300" x="1610" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="n67" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;" value="&lt;b&gt;2. Token valid?&lt;/b&gt;" vertex="1">
+          <mxGeometry height="100" width="300" x="1610" y="270" as="geometry" />
+        </mxCell>
+        <mxCell id="n68" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;" value="&lt;b&gt;3. new_category is one of&lt;br&gt;the 10 keys AND month is YYYY-MM?&lt;/b&gt;" vertex="1">
+          <mxGeometry height="100" width="300" x="1610" y="400" as="geometry" />
+        </mxCell>
+        <mxCell id="n69" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=12;align=left;spacingLeft=8;verticalAlign=middle;" value="&lt;b&gt;4. Google Sheets: Search Rows&lt;/b&gt;&lt;br&gt;Tab = month, filter id = id" vertex="1">
+          <mxGeometry height="100" width="300" x="1610" y="530" as="geometry" />
+        </mxCell>
+        <mxCell id="n70" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=12;align=left;spacingLeft=8;verticalAlign=middle;" value="&lt;b&gt;5. Google Sheets: Update a Row&lt;/b&gt;&lt;br&gt;category = new_category&lt;br&gt;status = manually_corrected, confidence = 1" vertex="1">
+          <mxGeometry height="100" width="300" x="1610" y="660" as="geometry" />
+        </mxCell>
+        <mxCell id="n71" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;" value="&lt;b&gt;6. remember = true?&lt;/b&gt;" vertex="1">
+          <mxGeometry height="100" width="300" x="1610" y="790" as="geometry" />
+        </mxCell>
+        <mxCell id="n72" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=12;align=left;spacingLeft=8;verticalAlign=middle;" value="&lt;b&gt;7. Google Sheets: Search Rows&lt;/b&gt;&lt;br&gt;Tab = Payees, filter payee = payee" vertex="1">
+          <mxGeometry height="100" width="300" x="1610" y="920" as="geometry" />
+        </mxCell>
+        <mxCell id="n73" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=12;align=left;spacingLeft=8;verticalAlign=middle;" value="&lt;b&gt;8. Router: found? Update a Row : Add a Row&lt;/b&gt;&lt;br&gt;Tab = Payees: payee, your_label, typical_amount,&lt;br&gt;category, note, created, source = user" vertex="1">
+          <mxGeometry height="100" width="300" x="1610" y="1050" as="geometry" />
+        </mxCell>
+        <mxCell id="n74" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=12;align=left;spacingLeft=8;verticalAlign=middle;" value="&lt;b&gt;9. Webhook response&lt;/b&gt;&lt;br&gt;200 { ok: true }" vertex="1">
+          <mxGeometry height="100" width="300" x="1610" y="1180" as="geometry" />
+        </mxCell>
+        <mxCell id="e75" edge="1" parent="1" source="n66" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;" target="n67" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e76" edge="1" parent="1" source="n67" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;" target="n68" value="Yes">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e77" edge="1" parent="1" source="n68" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;" target="n69" value="Yes">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e78" edge="1" parent="1" source="n69" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;" target="n70" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e79" edge="1" parent="1" source="n70" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;" target="n71" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e80" edge="1" parent="1" source="n72" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;" target="n73" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e81" edge="1" parent="1" source="n73" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;" target="n74" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e82" edge="1" parent="1" source="n71" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;" target="n72" value="Yes">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="n83" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=11;" value="Webhook response 403&lt;br&gt;END" vertex="1">
+          <mxGeometry height="90" width="180" x="1960" y="275" as="geometry" />
+        </mxCell>
+        <mxCell id="n84" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=11;" value="Webhook response 400&lt;br&gt;END" vertex="1">
+          <mxGeometry height="90" width="180" x="1960" y="405" as="geometry" />
+        </mxCell>
+        <mxCell id="e85" edge="1" parent="1" source="n67" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;" target="n83" value="No">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e86" edge="1" parent="1" source="n68" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;" target="n84" value="No">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e87" edge="1" parent="1" source="n71" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="n74" value="No (skip)">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1945" y="840" />
+              <mxPoint x="1945" y="1230" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e88" edge="1" parent="1" source="n69" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="n56" value="read">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1570" y="580" />
+              <mxPoint x="1570" y="575" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e89" edge="1" parent="1" source="n70" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.85;entryDx=0;entryDy=0;" target="n56" value="update row">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1560" y="710" />
+              <mxPoint x="1560" y="670" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e90" edge="1" parent="1" source="n72" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.4;entryDx=0;entryDy=0;" target="n57" value="read">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1570" y="970" />
+              <mxPoint x="1570" y="892" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e91" edge="1" parent="1" source="n73" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.8;entryDx=0;entryDy=0;" target="n57" value="add / update rule">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1560" y="1100" />
+              <mxPoint x="1560" y="984" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n92" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;align=left;spacingLeft=8;verticalAlign=middle;" value="&lt;b&gt;Open dashboard&lt;/b&gt;&lt;br&gt;HTML page on GitHub Pages&lt;br&gt;Reads the Google Sheet (gviz CSV) and refreshes every 15 s. The scenario 2 URL and token are saved in the browser (localStorage) via the settings button. Tokens and webhook URLs are NEVER committed to the repo" vertex="1">
+          <mxGeometry height="150" width="360" x="2240" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="n93" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;align=left;spacingLeft=8;verticalAlign=middle;" value="&lt;b&gt;Data loader&lt;/b&gt;&lt;br&gt;Reads tab YYYY-MM, Payees and Categories from the Google Sheet (public CSV / gviz for fake data, Apps Script + token for real data)" vertex="1">
+          <mxGeometry height="120" width="360" x="2240" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="n94" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;align=left;spacingLeft=8;verticalAlign=middle;" value="&lt;b&gt;Month selector + bar chart&lt;/b&gt;&lt;br&gt;One bar per category for the chosen month&lt;br&gt;Hover = exact amount in NIS" vertex="1">
+          <mxGeometry height="120" width="360" x="2240" y="490" as="geometry" />
+        </mxCell>
+        <mxCell id="n95" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;align=left;spacingLeft=8;verticalAlign=middle;" value="&lt;b&gt;Click a bar&lt;/b&gt;&lt;br&gt;Opens the list of payments in that category&lt;br&gt;(date, payee or your label, amount)" vertex="1">
+          <mxGeometry height="110" width="360" x="2240" y="650" as="geometry" />
+        </mxCell>
+        <mxCell id="n96" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;align=left;spacingLeft=8;verticalAlign=middle;" value="&lt;b&gt;Drag and drop a payment&lt;/b&gt;&lt;br&gt;onto another category&lt;br&gt;Popup: Remember this payee? (label, note)&lt;br&gt;Then POST to webhook 2 and refresh the chart" vertex="1">
+          <mxGeometry height="140" width="360" x="2240" y="800" as="geometry" />
+        </mxCell>
+        <mxCell id="e97" edge="1" parent="1" source="n92" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;" target="n93" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e98" edge="1" parent="1" source="n93" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;" target="n94" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e99" edge="1" parent="1" source="n94" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;" target="n95" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e100" edge="1" parent="1" source="n95" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;" target="n96" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e101" edge="1" parent="1" source="n96" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="n66" value="HTTPS POST (token, month, id, new_category, remember)">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2208" y="870" />
+              <mxPoint x="2208" y="190" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e102" edge="1" parent="1" source="n93" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;jettySize=auto;orthogonalLoop=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="n5" value="READ">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2192" y="390" />
+              <mxPoint x="2192" y="1950" />
+              <mxPoint x="1410" y="1950" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="n103" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;fontSize=12;" value="&lt;b&gt;Legend&lt;/b&gt;" vertex="1">
+          <mxGeometry height="24" width="100" x="640" y="2030" as="geometry" />
+        </mxCell>
+        <mxCell id="n104" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;align=left;spacingLeft=8;verticalAlign=middle;" value="Phone / Android" vertex="1">
+          <mxGeometry height="36" width="140" x="640" y="2060" as="geometry" />
+        </mxCell>
+        <mxCell id="n105" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=12;align=left;spacingLeft=8;verticalAlign=middle;" value="Make module" vertex="1">
+          <mxGeometry height="36" width="140" x="800" y="2060" as="geometry" />
+        </mxCell>
+        <mxCell id="n106" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;" value="Decision (filter / router)" vertex="1">
+          <mxGeometry height="36" width="160" x="960" y="2060" as="geometry" />
+        </mxCell>
+        <mxCell id="n107" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=12;align=left;spacingLeft=8;verticalAlign=middle;" value="External AI service" vertex="1">
+          <mxGeometry height="36" width="150" x="1140" y="2060" as="geometry" />
+        </mxCell>
+        <mxCell id="n108" parent="1" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=12;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" value="Google Sheet tab" vertex="1">
+          <mxGeometry height="36" width="150" x="1310" y="2060" as="geometry" />
+        </mxCell>
+        <mxCell id="n109" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=12;align=left;spacingLeft=8;verticalAlign=middle;" value="Dashboard" vertex="1">
+          <mxGeometry height="36" width="120" x="1480" y="2060" as="geometry" />
+        </mxCell>
+        <mxCell id="n110" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;dashed=1;fontSize=12;align=left;spacingLeft=8;verticalAlign=middle;" value="Dashed = design only / simulated" vertex="1">
+          <mxGeometry height="36" width="220" x="1620" y="2060" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

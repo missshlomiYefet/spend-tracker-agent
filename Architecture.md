@@ -13,8 +13,10 @@ flowchart LR
     DB[("3. Google Sheet<br/>memory / DB")]
     S2["4. Make scenario 2<br/>Update category"]
     D["5. Dashboard<br/>GitHub Pages"]
+    GA["GitHub Actions<br/>Send test payment"]
 
     P -- "HTTPS POST (form fields + token)" --> S1
+    GA -. "simulated notification (test)" .-> S1
     S1 -- "write row / auto rule" --> DB
     DB -- "read rules, history" --> S1
     D -- "READ (gviz CSV or Apps Script)" --> DB
@@ -106,7 +108,7 @@ Who touches the tabs:
 | Scenario 2, step 5 | Month tab | update row |
 | Scenario 2, step 7 | Payees | read |
 | Scenario 2, step 8 | Payees | add / update rule |
-| Dashboard data loader | Month tab, Payees, Categories | read |
+| Dashboard data loader | Every month tab, Payees, Categories | read (every 15 s) |
 
 ## 4. Make scenario 2: Update category (webhook)
 
@@ -127,14 +129,77 @@ flowchart TD
 
 ## 5. Dashboard (GitHub Pages)
 
+**Live:** https://missshlomiyefet.github.io/spend-tracker-agent/. It is one static file, `docs/index.html`, published from `main` /docs. The details are in [spec.md section 9](spec.md#9-dashboard-github-pages).
+
+### 5.1 Loading and refreshing
+
 ```mermaid
 flowchart TD
-    A["Open dashboard<br/>HTML page on GitHub Pages<br/>asks for the secret token once, keeps it in the browser (localStorage)<br/>token and webhook URLs are NEVER committed to the repo"] --> B["Data loader<br/>reads tab YYYY-MM, Payees and Categories from the Google Sheet<br/>(public CSV / gviz for fake data, Apps Script + token for real data)"]
-    B --> C["Month selector + bar chart<br/>one bar per category for the chosen month<br/>hover = exact amount in NIS"]
-    C --> D["Click a bar<br/>opens the list of payments in that category<br/>(date, payee or your label, amount)"]
-    D --> E["Drag and drop a payment onto another category<br/>popup: Remember this payee? (label, note)<br/>then POST to webhook 2 and refresh the chart"]
-    E -- "HTTPS POST (token, month, id, new_category, remember)" --> W2(["Make scenario 2<br/>webhook"])
+    A["Open dashboard<br/>docs/index.html on GitHub Pages<br/>empty frame drawn at once, live dot pulses"] --> B["Data loader, all requests in parallel<br/>gviz CSV: Categories, Payees and every month tab<br/>from 2026-08 to the current month<br/>cache-busting parameter + no-store"]
+    B --> C{"Request OK?"}
+    C -- "No" --> C1["Keep the last data<br/>gray dot: loading error, retrying"]
+    C -- "Yes" --> D["Clean the rows<br/>keep only rows whose timestamp starts with the month<br/>(a missing tab returns the FIRST tab)<br/>normalize the 3 timestamp formats"]
+    D --> E{"New payment id<br/>since the last load?"}
+    E -- "Yes" --> E1["Toast: new payment<br/>switch to its month<br/>highlight the row for 60 s"]
+    E -- "No" --> F
+    E1 --> F["Render<br/>cards: total, count, unrecognized<br/>bar per category, payment list"]
+    C1 --> T
+    F --> T(["Wait 15 s<br/>skipped while the browser tab is hidden<br/>or press refresh"])
+    T --> B
 ```
+
+### 5.2 Using the dashboard and fixing a category
+
+```mermaid
+flowchart TD
+    A["Month selector<br/>one option per month tab found"] --> B["Bar chart<br/>one bar per category, color from the Categories tab<br/>hover = exact amount and count"]
+    B --> C["Click a bar<br/>filters the payment list to that category<br/>click again or Show all to clear"]
+    C --> D{"Move a payment"}
+    D -- "Desktop" --> D1["Drag the row onto another bar"]
+    D -- "Phone" --> D2["Pick a category in the row's<br/>move to… list"]
+    D1 --> E["Dialog: Remember this payee?<br/>optional label and note"]
+    D2 --> E
+    E --> F{"Scenario 2 URL and token<br/>saved in this browser? (⚙)"}
+    F -- "No" --> F1(["Toast: scenario 2 isn't configured<br/>nothing is sent"])
+    F -- "Yes" --> G["Show the new category at once<br/>(optimistic, up to 90 s)"]
+    G -- "HTTPS POST JSON<br/>token, month, id, new_category, remember" --> W2(["Make scenario 2<br/>webhook"])
+    W2 -. "sheet updated, next refresh confirms" .-> B
+```
+
+### 5.3 Live test for reviewers
+
+A reviewer starts a test from GitHub Actions and watches the dashboard. The workflow sends the same request MacroDroid sends, so the whole scenario 1 runs for real.
+
+```mermaid
+sequenceDiagram
+    actor R as Reviewer
+    participant GA as GitHub Actions<br/>Send test payment
+    participant S1 as Make scenario 1
+    participant AI as Claude
+    participant DB as Google Sheet
+    participant D as Dashboard
+
+    R->>GA: Run workflow (pick a test case)
+    Note over GA: URL and token come from the<br/>MAKE_WEBHOOK_URL and MAKE_TOKEN secrets
+    GA->>S1: HTTPS POST token, app, title, text, arrived_at
+    S1->>DB: duplicate check, read rules
+    S1->>AI: classify
+    AI-->>S1: category, confidence, source
+    S1->>DB: add the row to the month tab
+    loop every 15 seconds
+        D->>DB: read the tabs (gviz CSV)
+    end
+    D-->>R: toast + highlighted row, bars and totals update
+```
+
+### 5.4 Design notes
+
+| **Topic** | **How it works** |
+| --- | --- |
+| Colors | Category colors come from the `color` column of the Categories tab, with the same ten built into the page as a fallback. Unrecognized is gray with diagonal stripes. The interface uses CSS variables, with a dark set used automatically in dark mode. |
+| Language | Hebrew, right-to-left, shekel amounts and Hebrew month names, Rubik font. |
+| Mobile | Below 720px: two summary cards per row; the chart scrolls sideways inside its own panel; the list hides the category and confidence columns; the "move to…" list replaces dragging. Checked at 375px wide with no horizontal page scroll. |
+| Secrets | No token or URL is in the repo. The scenario 2 URL and token live in the browser's localStorage. The test workflow uses GitHub secrets. |
 
 ## Legend
 

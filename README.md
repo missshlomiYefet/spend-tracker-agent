@@ -18,6 +18,7 @@ An AI agent that captures each Bit payment from an Android phone, classifies it 
 | --- | --- |
 | [spec.md](spec.md) | The full specification |
 | [Architecture.md](Architecture.md) | Architecture and flow diagrams |
+| [spend-tracker-architecture.drawio](spend-tracker-architecture.drawio) | The same flow as an editable diagram (open with [diagrams.net](https://app.diagrams.net)) |
 | [TESTING.md](TESTING.md) | How to send live test payments and what to expect |
 | [docs/index.html](docs/index.html) | The dashboard (published with GitHub Pages) |
 | [.github/workflows/send-test-payment.yml](.github/workflows/send-test-payment.yml) | Sends a simulated payment to Make from the Actions tab |
