@@ -546,6 +546,7 @@ spend-tracker-agent/
   docs/index.html                    (the dashboard, published with GitHub Pages)
   docs/image1.png                    (screenshot of the Bit notification)
   .github/workflows/send-test-payment.yml
+  make/scenario-1-ingest-payment.blueprint.json  (exported scenario 1, token removed)
   send-test-payment.ps1              (the same tests from PowerShell)
   spend-tracker-fake-data.xlsx       (the fake data imported into Google Sheets)
 ```

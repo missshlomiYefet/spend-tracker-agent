@@ -22,6 +22,7 @@ An AI agent that captures each Bit payment from an Android phone, classifies it 
 | [TESTING.md](TESTING.md) | How to send live test payments and what to expect |
 | [docs/index.html](docs/index.html) | The dashboard (published with GitHub Pages) |
 | [.github/workflows/send-test-payment.yml](.github/workflows/send-test-payment.yml) | Sends a simulated payment to Make from the Actions tab |
+| [make/](make/) | The exported Make scenario 1 blueprint (secret token removed) and how to import it |
 | [send-test-payment.ps1](send-test-payment.ps1) | The same test sender as a PowerShell script |
 | [spend-tracker-fake-data.xlsx](spend-tracker-fake-data.xlsx) | The fake data imported into Google Sheets |
 
