@@ -51,7 +51,7 @@ flowchart TD
     E --> F{"6. Row found?<br/>(already saved)"}
     F -- Yes --> F1(["Duplicate ignored<br/>END"])
     F -- No --> G["7. Google Sheets: Search Rows + Array aggregator<br/>Tab = Payees: all taught rules<br/>into one JSON list for the prompt"]
-    G --> H["8. Google Contacts: Search Contacts + Array aggregator<br/>Query = last word of the payee<br/>keep 7 names max (15 for very common family names)<br/>fallback: Search Rows on the Contacts tab"]
+    G --> H["8. Google Contacts: Search Contacts + Array aggregator<br/>Query = last word of the payee<br/>keep 15 names max (25 for very common family names)<br/>fallback: Search Rows on the Contacts tab"]
     H --> I["9. Anthropic Claude: Create a message<br/>claude-sonnet-5-5, effort low, ONE call<br/>web search for unknown businesses (max 2)<br/>prompt = rules + contacts + categories + text"]
     I --> J["10. JSON: Parse JSON<br/>category, confidence, reason, source"]
     J --> K{"11. Valid category AND<br/>confidence >= 0.6?"}

@@ -178,10 +178,10 @@ When the user drags a payment to a different category, scenario 2 sets the categ
 
 The notification shows the name the recipient registered in Bit, which may differ from how the user saved the person ("Shir Label" versus "Shir Label Piano Teacher"). To use the contact as a clue:
 
-- Make searches Google Contacts (the user's phone contacts, synced to their Google account) for the **last word of the payee name** (the family name, normally the second word), and keeps at most **7** matching names. If the family name is לוי, כהן, מזרחי or פרץ (very common family names in Israel, which produce many matches), Make keeps at most **15** matching names.
+- Make searches Google Contacts (the user's phone contacts, synced to their Google account) for the **last word of the payee name** (the family name, normally the second word), and keeps at most **15** matching names. If the family name is לוי, כהן, מזרחי or פרץ (very common family names in Israel, which produce many matches), Make keeps at most **25** matching names.
 - Only those few candidate names are sent to the LLM, never the whole contact list. This protects privacy and saves tokens and Make operations.
 - The LLM may use a candidate only when it clearly refers to the same person (spelling variants such as Roi and Roie are fine). The extra words in the contact name ("Piano Teacher", "Swim Coach") are the category clue.
-- If several different people could match (for example only a first name such as Roei with three contacts named Roei), the contact is **not** used and the payment stays unrecognized unless a rule exists. <br>Elaboration: a case where the notification said 'Noa Fridman' was the payee: The notification usually shows a full name, for example "Noa Fridman". The search uses the last word, so it returns up to 7 Fridman contacts as candidates. Claude then compares the full names. If exactly one candidate clearly fits "Noa Fridman" (for example "נועה פרידמן מורה לשחייה"), it uses that contact's clue. If the notification shows only "Fridman", or two candidates both fit "Noa Fridman", Claude can't tell them apart. It ignores the contacts and the payment stays unrecognized unless a rule exists.
+- If several different people could match (for example only a first name such as Roei with three contacts named Roei), the contact is **not** used and the payment stays unrecognized unless a rule exists. <br>Elaboration: a case where the notification said 'Noa Fridman' was the payee: The notification usually shows a full name, for example "Noa Fridman". The search uses the last word, so it returns up to 15 Fridman contacts as candidates. Claude then compares the full names. If exactly one candidate clearly fits "Noa Fridman" (for example "נועה פרידמן מורה לשחייה"), it uses that contact's clue. If the notification shows only "Fridman", or two candidates both fit "Noa Fridman", Claude can't tell them apart. It ignores the contacts and the payment stays unrecognized unless a rule exists.
 - Fallback if the Google Contacts module is not available: export the contacts once (contacts.google.com, Export) and paste the names column into a Contacts tab; Make then searches that tab. The fake-data file contains such a tab. Not in the scope of this project, because it has to be checked for safety.
 
 ### 5.9 Web lookup (businesses only)
@@ -201,7 +201,7 @@ The notification shows the name the recipient registered in Bit, which may diffe
 | Model | Claude Sonnet 5.5 (claude-sonnet-5-5), through the Anthropic API |
 | Effort | Low (short, structured task). Raise to medium only if testing shows mistakes. |
 | Attempts | One call per payment; no retry, no fallback model |
-| Input | Cleaned payee, amount, currency, method, raw notification text, the Payees rules (JSON), up to 7 contact-name candidates (15 for very common family names), the category list |
+| Input | Cleaned payee, amount, currency, method, raw notification text, the Payees rules (JSON), up to 15 contact-name candidates (25 for very common family names), the category list |
 | Output | JSON only: category, confidence, reason, source (rule, contact, name, web, knowledge or none) |
 | Tools given to the model | Web search only, for business-looking payees, at most 2 searches per payment. No other tools: Sheets, Contacts and webhooks are handled by Make modules. |
 | Memory given to the model | The Payees tab content and the contact candidates, sent inside every prompt. There is no conversation history. |
@@ -216,7 +216,7 @@ The notification shows the name the recipient registered in Bit, which may diffe
 You classify payment notifications for a household budget tracker.
 You receive ONE payment (Hebrew notification text from the Bit app, or a card /
 Google Pay notification), the list of PAYEE RULES the user has taught you, and
-up to 7 CONTACT CANDIDATES (15 if the family name is very common) (names from the user's contacts).
+up to 15 CONTACT CANDIDATES (25 if the family name is very common) (names from the user's contacts).
 Classify the payment into exactly one category.
 CATEGORY KEYS (use exactly one): parking, fuel, groceries, shopping_clothes,
 shopping_toys, shopping_school_equipment, eating_out, extracurricular,
@@ -254,7 +254,7 @@ amount: {{amount}} {{currency}}
 method: {{method}}
 notification: {{raw text}}
 PAYEE RULES (JSON): {{rows from the Payees tab}}
-CONTACT CANDIDATES: {{up to 7 contact names, or 15 for a very common family name}}
+CONTACT CANDIDATES: {{up to 15 contact names, or 25 for a very common family name}}
 ```
 
 ### 6.3 Validation after the call
@@ -278,7 +278,7 @@ Trigger: webhook (instant). Steps in order; the numbers match the scenario 1 dia
 | 5 | Google Sheets: Search Rows | Tab = month, filter id = id. |
 | 6 | Filter | If a row was found, end (duplicate ignored). |
 | 7 | Google Sheets: Search Rows + Array aggregator | Tab = Payees; all taught rules, combined into one JSON list for the prompt. |
-| 8 | Google Contacts: Search Contacts + Array aggregator | Query = last_word; keep at most 7 names (15 if last_word is לוי, כהן, מזרחי or פרץ), combined into one text. Fallback: Google Sheets Search Rows on the Contacts tab (name contains last_word). |
+| 8 | Google Contacts: Search Contacts + Array aggregator | Query = last_word; keep at most 15 names (25 if last_word is לוי, כהן, מזרחי or פרץ), combined into one text. Fallback: Google Sheets Search Rows on the Contacts tab (name contains last_word). |
 | 9 | Anthropic Claude: Create a message | Model claude-sonnet-5-5, effort low, system prompt from 6.1, user message from 6.2. Error handler: continue with category = unrecognized. For business-looking payees the web search tool is enabled (max 2 searches); if the Claude module cannot use tools, use the HTTP module. |
 | 10 | JSON: Parse JSON | category, confidence, reason, source. |
 | 11 | Router / Filter | Valid category and confidence >= 0.6 goes straight on; otherwise through step 12. |
@@ -406,7 +406,7 @@ spend-tracker/
 - Both webhooks reject any request without the correct token; the two scenarios use different tokens.
 - The Anthropic API key lives only inside Make's connection.
 - MacroDroid forwards only Bit transfer notifications, so other notification content (messages, apps) never leaves the phone. The SMS path is not used.
-- Contacts: Make reads contact names through the user's own Google authorization. Only up to 7 candidate names per payment (15 for the very common family names לוי, כהן, מזרחי and פרץ) are sent to Claude, never the whole list.
+- Contacts: Make reads contact names through the user's own Google authorization. Only up to 15 candidate names per payment (25 for the very common family names לוי, כהן, מזרחי and פרץ) are sent to Claude, never the whole list.
 - Web lookup: only business names are sent to a web search, never a person's name. Search results are treated as untrusted evidence.
 - For the demo and submission, the published dashboard and sheet use **fake data**. Real data would need Apps Script with a token check and a private sheet.
 - Payment text and candidate contact names are sent to the Anthropic API for classification; they contain names and amounts only.
