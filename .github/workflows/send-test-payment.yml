@@ -1,0 +1,116 @@
+# Sends a simulated Bit "transfer completed" notification to Make scenario 1,
+# exactly like the phone (MacroDroid) does. Run it from the Actions tab
+# ("Send test payment" -> "Run workflow") and watch the dashboard update.
+#
+# Needs two repository secrets (Settings -> Secrets and variables -> Actions):
+#   MAKE_WEBHOOK_URL  the scenario 1 webhook URL
+#   MAKE_TOKEN        the scenario 1 secret token
+name: Send test payment
+
+on:
+  workflow_dispatch:
+    inputs:
+      test_case:
+        description: "Test case (see TESTING.md for the expected result)"
+        type: choice
+        default: "shufersal - groceries"
+        options:
+          - "shufersal - groceries"
+          - "pango - parking"
+          - "piano teacher 120 - taught rule"
+          - "piano teacher 240 - two lessons"
+          - "piano teacher 300 - unusual amount"
+          - "dana levi - person, no rule"
+          - "roei - first name only"
+          - "dvarim yafim ltd - web lookup"
+          - "custom - use the fields below"
+      custom_payee:
+        description: "Custom payee (Hebrew), only for 'custom'"
+        required: false
+        default: ""
+      custom_amount:
+        description: "Custom amount, e.g. 89.90, only for 'custom'"
+        required: false
+        default: ""
+      send_twice:
+        description: "Send the same notification twice (duplicate test)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: send-test-payment
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Send the notification to Make
+        env:
+          WEBHOOK_URL: ${{ secrets.MAKE_WEBHOOK_URL }}
+          TOKEN: ${{ secrets.MAKE_TOKEN }}
+          TEST_CASE: ${{ inputs.test_case }}
+          CUSTOM_PAYEE: ${{ inputs.custom_payee }}
+          CUSTOM_AMOUNT: ${{ inputs.custom_amount }}
+          SEND_TWICE: ${{ inputs.send_twice }}
+        run: |
+          set -euo pipefail
+          if [ -z "${WEBHOOK_URL:-}" ] || [ -z "${TOKEN:-}" ]; then
+            echo "::error::The MAKE_WEBHOOK_URL and MAKE_TOKEN secrets are not set."
+            exit 1
+          fi
+
+          case "$TEST_CASE" in
+            "shufersal - groceries")             PAYEE="שופרסל";           AMOUNT="412.30" ;;
+            "pango - parking")                   PAYEE="פנגו";             AMOUNT="22.00" ;;
+            "piano teacher 120 - taught rule")   PAYEE="שירה לייבל";       AMOUNT="120.00" ;;
+            "piano teacher 240 - two lessons")   PAYEE="שירה לייבל";       AMOUNT="240.00" ;;
+            "piano teacher 300 - unusual amount") PAYEE="שירה לייבל";      AMOUNT="300.00" ;;
+            "dana levi - person, no rule")       PAYEE="דנה לוי";          AMOUNT="85.00" ;;
+            "roei - first name only")            PAYEE="רועי";             AMOUNT="1.00" ;;
+            "dvarim yafim ltd - web lookup")     PAYEE='דברים יפים בע"מ';  AMOUNT="150.00" ;;
+            "custom - use the fields below")     PAYEE="$CUSTOM_PAYEE";    AMOUNT="$CUSTOM_AMOUNT" ;;
+            *) echo "::error::Unknown test case"; exit 1 ;;
+          esac
+
+          # Light validation of the custom fields.
+          if [ -z "$PAYEE" ] || [ ${#PAYEE} -gt 60 ]; then echo "::error::Payee is empty or too long."; exit 1; fi
+          if ! printf '%s' "$AMOUNT" | grep -Eq '^[0-9]{1,6}(\.[0-9]{1,2})?$'; then echo "::error::Amount must be a number like 89.90"; exit 1; fi
+          AMOUNT=$(printf '%.2f' "$AMOUNT")
+
+          DATE=$(TZ=Asia/Jerusalem date +%d/%m)
+          ARRIVED=$(TZ=Asia/Jerusalem date +%Y-%m-%dT%H:%M:%S%:z)
+          TITLE="קיבלו את הכסף שהעברת"
+          TEXT="ההעברה שביצעת ל${PAYEE} בסך ${AMOUNT} ש\"ח ב-${DATE} הושלמה בהצלחה!"
+
+          send() {
+            curl -sS --fail-with-body -X POST "$WEBHOOK_URL" \
+              --data-urlencode "token=$TOKEN" \
+              --data-urlencode "app=bit" \
+              --data-urlencode "title=$TITLE" \
+              --data-urlencode "text=$TEXT" \
+              --data-urlencode "arrived_at=$ARRIVED"
+            echo
+          }
+
+          echo "Sending: $TEXT"
+          send
+          if [ "$SEND_TWICE" = "true" ]; then
+            echo "Waiting 20 seconds, then sending the same notification again (duplicate test)..."
+            sleep 20
+            send
+          fi
+
+          {
+            echo "### Test payment sent"
+            echo ""
+            echo "- Case: $TEST_CASE"
+            echo "- Notification: $TEXT"
+            echo "- Sent twice: $SEND_TWICE"
+            echo ""
+            echo "Open the dashboard: https://missshlomiyefet.github.io/spend-tracker-agent/ (it refreshes every 15 seconds)."
+          } >> "$GITHUB_STEP_SUMMARY"

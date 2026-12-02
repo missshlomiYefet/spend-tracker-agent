@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מעקב הוצאות</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f6f5f2;
+  --surface: #ffffff;
+  --surface-2: #f0eee9;
+  --text: #1f1d1a;
+  --muted: #6b665e;
+  --border: #e2ded6;
+  --accent: #2f6fdf;
+  --accent-soft: #e6eefc;
+  --new: #fff4cc;
+  --danger: #b4412f;
+  --ok: #2e7d4f;
+  --shadow: 0 1px 2px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.05);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #161514;
+    --surface: #201f1d;
+    --surface-2: #2a2926;
+    --text: #f1eee8;
+    --muted: #a9a398;
+    --border: #3a3834;
+    --accent: #7aa7ff;
+    --accent-soft: #23314d;
+    --new: #4a3f17;
+    --danger: #ff8a73;
+    --ok: #7fd6a2;
+    --shadow: none;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Rubik", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.wrap { max-width: 1080px; margin: 0 auto; padding: 20px 16px 48px; }
+header.top {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px;
+  justify-content: space-between; margin-bottom: 18px;
+}
+h1 { font-size: 24px; margin: 0; font-weight: 700; }
+.sub { color: var(--muted); font-size: 13px; }
+.controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+select, button, input {
+  font: inherit; color: var(--text); background: var(--surface);
+  border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px;
+}
+button { cursor: pointer; }
+button:hover { background: var(--surface-2); }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.primary:hover { filter: brightness(1.08); }
+.icon-btn { padding: 7px 9px; line-height: 1; }
+.live { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+.dot.off { background: var(--muted); }
+.dot.loading { animation: pulse 1s infinite; }
+@keyframes pulse { 50% { opacity: .3; } }
+
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  padding: 14px 16px; box-shadow: var(--shadow);
+}
+.card .label { color: var(--muted); font-size: 13px; }
+.card .value { font-size: 22px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.card.todo .value { color: var(--danger); }
+
+.panel {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  padding: 16px; box-shadow: var(--shadow); margin-bottom: 16px;
+}
+.panel h2 { font-size: 16px; margin: 0 0 4px; }
+.panel .hint { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+
+.chart { display: flex; align-items: flex-end; gap: 8px; height: 260px; padding-top: 24px; position: relative; }
+.bar-col {
+  flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center;
+  height: 100%; justify-content: flex-end; cursor: pointer; border-radius: 8px; padding: 0 2px;
+  outline: 2px solid transparent; transition: background .15s, outline-color .15s;
+}
+.bar-col:hover { background: var(--surface-2); }
+.bar-col.selected { outline-color: var(--accent); background: var(--accent-soft); }
+.bar-col.drop { outline: 2px dashed var(--accent); background: var(--accent-soft); }
+.bar-amount { font-size: 12px; color: var(--muted); margin-bottom: 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bar { width: 100%; max-width: 56px; border-radius: 6px 6px 2px 2px; min-height: 2px; transition: height .4s ease; }
+.bar.zero { opacity: .25; }
+.bar.unrec { background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.25) 0 6px, transparent 6px 12px); }
+.bar-name {
+  font-size: 12px; text-align: center; margin-top: 6px; height: 34px; overflow: hidden;
+  line-height: 1.35; color: var(--text);
+}
+.tooltip {
+  position: fixed; pointer-events: none; background: var(--text); color: var(--bg);
+  padding: 6px 10px; border-radius: 6px; font-size: 13px; z-index: 50; white-space: nowrap;
+  opacity: 0; transition: opacity .1s;
+}
+
+.list-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+#list { overflow-x: auto; }
+.panel { min-width: 0; }
+table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+th, td { text-align: right; padding: 9px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+th { font-size: 12px; color: var(--muted); font-weight: 500; }
+td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr.pay { cursor: grab; transition: background .6s; }
+tr.pay:hover { background: var(--surface-2); }
+tr.pay.dragging { opacity: .4; }
+tr.pay.new { background: var(--new); }
+tr.pay.pending td { opacity: .6; }
+.payee { font-weight: 500; }
+.label-tag { color: var(--muted); font-size: 12px; }
+.badge { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 99px; background: var(--surface-2); color: var(--muted); white-space: nowrap; }
+.badge.manual { background: var(--accent-soft); color: var(--accent); }
+.badge.low { color: var(--danger); }
+.move { font-size: 13px; padding: 4px 6px; max-width: 150px; }
+.empty { color: var(--muted); padding: 24px 0; text-align: center; }
+.error { color: var(--danger); }
+
+dialog {
+  border: 1px solid var(--border); border-radius: 14px; padding: 0; background: var(--surface);
+  color: var(--text); width: min(440px, calc(100vw - 32px)); box-shadow: 0 10px 40px rgba(0,0,0,.25);
+}
+dialog::backdrop { background: rgba(0,0,0,.35); }
+dialog form { padding: 18px; display: grid; gap: 12px; }
+dialog h3 { margin: 0; font-size: 17px; }
+dialog label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+dialog input[type=text], dialog input[type=password], dialog input[type=url] { width: 100%; }
+.row-inline { display: flex; align-items: center; gap: 8px; color: var(--text) !important; font-size: 14px !important; grid-template-columns: none !important; }
+.actions { display: flex; gap: 8px; justify-content: flex-start; flex-wrap: wrap; margin-top: 4px; }
+
+.toasts { position: fixed; bottom: 16px; left: 16px; display: grid; gap: 8px; z-index: 60; max-width: calc(100vw - 32px); }
+.toast {
+  background: var(--text); color: var(--bg); padding: 10px 14px; border-radius: 10px;
+  font-size: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.25); animation: in .25s ease;
+}
+@keyframes in { from { transform: translateY(8px); opacity: 0; } }
+footer { color: var(--muted); font-size: 12px; margin-top: 24px; }
+footer a { color: inherit; }
+
+@media (max-width: 720px) {
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .card .value { font-size: 19px; }
+  .move { max-width: 96px; }
+  td .payee { word-break: break-word; }
+  .cards .card:last-child { grid-column: span 2; }
+  .chart { overflow-x: auto; gap: 4px; height: 230px; }
+  .bar-col { min-width: 52px; }
+  .hide-sm { display: none; }
+  th, td { padding: 8px 4px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>מעקב הוצאות</h1>
+      <div class="sub">תשלומי Bit שסווגו אוטומטית על ידי Claude · נתונים מ-Google Sheets</div>
+    </div>
+    <div class="controls">
+      <span class="live" id="live"><span class="dot loading" id="liveDot"></span><span id="liveText">טוען…</span></span>
+      <select id="month" aria-label="חודש"></select>
+      <button class="icon-btn" id="refresh" title="רענון עכשיו" aria-label="רענון">⟳</button>
+      <button class="icon-btn" id="settingsBtn" title="הגדרות" aria-label="הגדרות">⚙</button>
+    </div>
+  </header>
+
+  <section class="cards">
+    <div class="card"><div class="label">סה״כ החודש</div><div class="value" id="total">—</div></div>
+    <div class="card"><div class="label">מספר תשלומים</div><div class="value" id="count">—</div></div>
+    <div class="card todo"><div class="label">לא מזוהים (לטיפול)</div><div class="value" id="todo">—</div></div>
+  </section>
+
+  <section class="panel">
+    <h2>הוצאות לפי קטגוריה</h2>
+    <p class="hint">ריחוף על עמודה מציג את הסכום המדויק · לחיצה מציגה את התשלומים · אפשר לגרור תשלום מהרשימה אל עמודה אחרת כדי לתקן את הקטגוריה</p>
+    <div class="chart" id="chart"></div>
+  </section>
+
+  <section class="panel">
+    <div class="list-head">
+      <h2 id="listTitle">כל התשלומים</h2>
+      <button id="clearFilter" hidden>הצג הכול</button>
+    </div>
+    <div id="list"></div>
+  </section>
+
+  <footer>
+    מתעדכן אוטומטית כל <span id="every"></span> שניות. הנתונים בחודשים 08–11/2026 הם נתוני דמה.
+    · <a href="https://github.com/missshlomiYefet/spend-tracker-agent">הקוד והאפיון ב-GitHub</a>
+  </footer>
+</div>
+
+<div class="tooltip" id="tip"></div>
+<div class="toasts" id="toasts"></div>
+
+<dialog id="rememberDlg">
+  <form method="dialog" id="rememberForm">
+    <h3 id="rememberTitle">העברת תשלום</h3>
+    <div id="rememberDesc" class="sub"></div>
+    <label class="row-inline"><input type="checkbox" id="rememberChk"> לזכור את המוטב הזה לפעם הבאה</label>
+    <label>תווית (לא חובה)<input type="text" id="rememberLabel" placeholder="למשל: מורה לפסנתר"></label>
+    <label>הערה (לא חובה)<input type="text" id="rememberNote" placeholder="למשל: שיעור שבועי"></label>
+    <div class="actions">
+      <button class="primary" value="ok">עדכון</button>
+      <button value="cancel" formnovalidate>ביטול</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="settingsDlg">
+  <form method="dialog" id="settingsForm">
+    <h3>הגדרות תיקון קטגוריה</h3>
+    <div class="sub">כדי שגרירה תעדכן את הגיליון צריך את כתובת ה-webhook של תרחיש 2 ב-Make ואת הטוקן שלו. הם נשמרים רק בדפדפן הזה ולא נכנסים לקוד.</div>
+    <label>Webhook URL של תרחיש 2<input type="url" id="setUrl" placeholder="https://hook.eu1.make.com/..."></label>
+    <label>טוקן של תרחיש 2<input type="password" id="setToken" autocomplete="off"></label>
+    <div class="actions">
+      <button class="primary" value="ok">שמירה</button>
+      <button value="cancel" formnovalidate>ביטול</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+"use strict";
+
+const CONFIG = {
+  sheetId: "1_7vEHfR3wk8Lnt4cEhKZrRICnimePEeffPQrF2TcdwU",
+  firstMonth: "2026-08",
+  refreshSeconds: 15,
+  timeZone: "Asia/Jerusalem",
+  lowConfidence: 0.6
+};
+
+const FALLBACK_CATEGORIES = [
+  ["parking","חניה","#4F81BD"],["fuel","דלק","#C0504D"],["groceries","מכולת / סופר","#9BBB59"],
+  ["shopping_clothes","קניות - ביגוד","#8064A2"],["shopping_toys","קניות - צעצועים","#F79646"],
+  ["shopping_school_equipment","קניות - ציוד לבית הספר","#4BACC6"],["eating_out","אוכל בחוץ","#E46C0A"],
+  ["extracurricular","חוגים","#77933C"],["donations","תרומות","#B65708"],["unrecognized","לא מזוהה","#7F7F7F"]
+].map(([key, he, color]) => ({ key, display_name_he: he, color }));
+
+const state = {
+  categories: FALLBACK_CATEGORIES,
+  payees: {},
+  months: {},          // "YYYY-MM" -> rows
+  month: null,
+  category: null,
+  seen: null,          // Set of ids already shown (null until first load)
+  fresh: new Map(),    // id -> time it first appeared
+  pending: new Map(),  // id -> { category, until }
+  loading: false,
+  lastOk: null,
+  failures: 0
+};
+
+const $ = id => document.getElementById(id);
+const money = new Intl.NumberFormat("he-IL", { style: "currency", currency: "ILS", maximumFractionDigits: 2 });
+const moneyShort = new Intl.NumberFormat("he-IL", { style: "currency", currency: "ILS", maximumFractionDigits: 0 });
+
+function store(key, value) {
+  try { if (value === undefined) return localStorage.getItem(key); localStorage.setItem(key, value); } catch (e) { return null; }
+}
+
+/* ---------- data ---------- */
+
+function parseCSV(text) {
+  const rows = []; let row = []; let field = ""; let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else quoted = false; }
+      else field += c;
+    } else if (c === '"') quoted = true;
+    else if (c === ",") { row.push(field); field = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && text[i + 1] === "\n") i++;
+      row.push(field); rows.push(row); row = []; field = "";
+    } else field += c;
+  }
+  if (field !== "" || row.length) { row.push(field); rows.push(row); }
+  const head = (rows.shift() || []).map(h => h.trim());
+  return rows.filter(r => r.some(v => v !== "")).map(r => Object.fromEntries(head.map((h, i) => [h, (r[i] || "").trim()])));
+}
+
+async function fetchTab(name) {
+  const url = `https://docs.google.com/spreadsheets/d/${CONFIG.sheetId}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(name)}&_=${Date.now()}`;
+  const res = await fetch(url, { cache: "no-store" });
+  if (!res.ok) throw new Error(`${name}: HTTP ${res.status}`);
+  return parseCSV(await res.text());
+}
+
+function currentMonth() {
+  const p = new Intl.DateTimeFormat("en-CA", { timeZone: CONFIG.timeZone, year: "numeric", month: "2-digit" }).formatToParts(new Date());
+  return `${p.find(x => x.type === "year").value}-${p.find(x => x.type === "month").value}`;
+}
+
+function monthRange() {
+  const out = []; let [y, m] = CONFIG.firstMonth.split("-").map(Number); const end = currentMonth();
+  while (true) {
+    const key = `${y}-${String(m).padStart(2, "0")}`; out.push(key);
+    if (key >= end || out.length > 60) break;
+    m++; if (m > 12) { m = 1; y++; }
+  }
+  return out;
+}
+
+function normTs(ts) { return (ts || "").replace("T", " ").slice(0, 19); }
+
+function cleanRow(r) {
+  return {
+    id: r.id, ts: normTs(r.timestamp), payee: r.payee, raw: r.raw_notification,
+    amount: Number(String(r.amount).replace(/,/g, "")) || 0, method: r.method || "",
+    card: r.card_last4 || "", category: r.category || "unrecognized",
+    confidence: r.confidence === "" ? null : Number(r.confidence), status: r.status || ""
+  };
+}
+
+async function load() {
+  if (state.loading) return;
+  state.loading = true; setLive("loading");
+  try {
+    const months = monthRange();
+    const [cats, payees, ...tabs] = await Promise.all([
+      fetchTab("Categories").catch(() => null),
+      fetchTab("Payees").catch(() => []),
+      ...months.map(m => fetchTab(m).catch(() => null))
+    ]);
+    if (cats && cats.length && cats[0].key) state.categories = cats;
+    state.payees = Object.fromEntries((payees || []).filter(p => p.payee).map(p => [p.payee, p]));
+
+    const next = {};
+    months.forEach((m, i) => {
+      const rows = tabs[i];
+      if (!rows) return;
+      // Google returns the first tab when a tab is missing, so keep only rows of this month.
+      const own = rows.filter(r => normTs(r.timestamp).startsWith(m));
+      if (own.length || rows.length === 0) next[m] = own.map(cleanRow);
+    });
+    detectNew(next);
+    state.months = next;
+    state.lastOk = new Date(); state.failures = 0;
+    fillMonths();
+    render();
+    setLive("ok");
+  } catch (err) {
+    state.failures++;
+    setLive("error", err);
+  } finally {
+    state.loading = false;
+  }
+}
+
+function detectNew(next) {
+  const all = Object.values(next).flat();
+  if (state.seen === null) { state.seen = new Set(all.map(r => r.id)); return; }
+  const added = all.filter(r => r.id && !state.seen.has(r.id));
+  added.forEach(r => {
+    state.seen.add(r.id); state.fresh.set(r.id, Date.now());
+    toast(`תשלום חדש: ${r.payee} · ${money.format(r.amount)} ← ${catName(r.category)}`);
+  });
+  const newest = added.map(r => r.ts.slice(0, 7)).sort().pop();
+  if (newest && next[newest]) { state.month = newest; }
+}
+
+/* ---------- view ---------- */
+
+function catName(key) { const c = state.categories.find(c => c.key === key); return c ? (c.display_name_he || c.display_name_en || key) : key; }
+function catColor(key) { const c = state.categories.find(c => c.key === key); return (c && c.color) || "#888"; }
+
+function monthLabel(m) {
+  const [y, mo] = m.split("-").map(Number);
+  return new Intl.DateTimeFormat("he-IL", { month: "long", year: "numeric" }).format(new Date(y, mo - 1, 1));
+}
+
+function fillMonths() {
+  const sel = $("month"); const keys = Object.keys(state.months).sort();
+  if (!state.month || !state.months[state.month]) state.month = keys[keys.length - 1] || null;
+  const html = keys.map(m => `<option value="${m}">${monthLabel(m)}</option>`).join("");
+  if (sel.dataset.html !== html) { sel.innerHTML = html; sel.dataset.html = html; }
+  if (state.month) sel.value = state.month;
+}
+
+function rowsOfMonth() {
+  const now = Date.now();
+  return (state.months[state.month] || []).map(r => {
+    const p = state.pending.get(r.id);
+    if (!p) return r;
+    if (r.category === p.category || p.until < now) { state.pending.delete(r.id); return r; }
+    return { ...r, category: p.category, status: "manually_corrected", confidence: 1, isPending: true };
+  });
+}
+
+function render() {
+  const rows = rowsOfMonth();
+  const total = rows.reduce((s, r) => s + r.amount, 0);
+  $("total").textContent = money.format(total);
+  $("count").textContent = rows.length;
+  $("todo").textContent = rows.filter(r => r.category === "unrecognized").length;
+  renderChart(rows);
+  renderList(rows);
+}
+
+function renderChart(rows) {
+  const sums = {}; const counts = {};
+  rows.forEach(r => { sums[r.category] = (sums[r.category] || 0) + r.amount; counts[r.category] = (counts[r.category] || 0) + 1; });
+  const max = Math.max(1, ...Object.values(sums));
+  const chart = $("chart");
+  chart.innerHTML = state.categories.map(c => {
+    const v = sums[c.key] || 0; const h = Math.round((v / max) * 190);
+    return `<div class="bar-col${state.category === c.key ? " selected" : ""}" data-cat="${c.key}" role="button" tabindex="0"
+      data-tip="${catName(c.key)}: ${money.format(v)} (${counts[c.key] || 0} תשלומים)">
+      <div class="bar-amount">${v ? moneyShort.format(v) : ""}</div>
+      <div class="bar${v ? "" : " zero"}${c.key === "unrecognized" ? " unrec" : ""}" style="height:${Math.max(h, 2)}px;background-color:${c.color || "#888"}"></div>
+      <div class="bar-name">${catName(c.key)}</div>
+    </div>`;
+  }).join("");
+}
+
+function renderList(rows) {
+  const cat = state.category;
+  const shown = rows.filter(r => !cat || r.category === cat).sort((a, b) => b.ts.localeCompare(a.ts));
+  $("listTitle").innerHTML = cat
+    ? `<span class="chip"><span class="swatch" style="background:${catColor(cat)}"></span></span> ${catName(cat)} · ${shown.length} תשלומים · ${money.format(shown.reduce((s, r) => s + r.amount, 0))}`
+    : `כל התשלומים · ${monthLabel(state.month || currentMonth())}`;
+  $("clearFilter").hidden = !cat;
+  if (!shown.length) { $("list").innerHTML = `<div class="empty">אין תשלומים להצגה</div>`; return; }
+  const now = Date.now();
+  const options = state.categories.map(c => `<option value="${c.key}">${catName(c.key)}</option>`).join("");
+  $("list").innerHTML = `<table><thead><tr>
+      <th>תאריך</th><th>מוטב</th><th>סכום</th>${cat ? "" : "<th class=\"hide-sm\">קטגוריה</th>"}<th class="hide-sm">ודאות</th><th>העברה ל…</th>
+    </tr></thead><tbody>${shown.map(r => {
+      const p = state.payees[r.payee]; const fresh = state.fresh.get(r.id);
+      const isNew = fresh && now - fresh < 60000;
+      const conf = r.confidence === null || isNaN(r.confidence) ? "—" : r.confidence.toFixed(2);
+      const status = r.status === "manually_corrected" ? `<span class="badge manual">תוקן ידנית</span>`
+        : (r.confidence !== null && r.confidence < CONFIG.lowConfidence ? `<span class="badge low">${conf}</span>` : `<span class="badge">${conf}</span>`);
+      const date = r.ts ? `${r.ts.slice(8, 10)}/${r.ts.slice(5, 7)} ${r.ts.slice(11, 16)}` : "";
+      return `<tr class="pay${isNew ? " new" : ""}${r.isPending ? " pending" : ""}" draggable="true" data-id="${esc(r.id)}" title="${esc(r.raw)}">
+        <td class="num">${date}</td>
+        <td><div class="payee">${esc(r.payee)}</div>${p && p.your_label ? `<div class="label-tag">${esc(p.your_label)}</div>` : ""}</td>
+        <td class="num">${money.format(r.amount)}</td>
+        ${cat ? "" : `<td class="hide-sm"><span class="chip"><span class="swatch" style="background:${catColor(r.category)}"></span>${catName(r.category)}</span></td>`}
+        <td class="hide-sm">${status}</td>
+        <td><select class="move" data-id="${esc(r.id)}" aria-label="העברה לקטגוריה"><option value="">בחירה…</option>${options}</select></td>
+      </tr>`;
+    }).join("")}</tbody></table>`;
+}
+
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+
+function setLive(kind, err) {
+  const dot = $("liveDot"), text = $("liveText");
+  dot.className = "dot" + (kind === "loading" ? " loading" : kind === "error" ? " off" : "");
+  if (kind === "ok") text.textContent = `עודכן ${state.lastOk.toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`;
+  if (kind === "error") { text.innerHTML = `<span class="error">שגיאה בטעינה, מנסה שוב</span>`; console.error(err); }
+  if (kind === "loading" && !state.lastOk) text.textContent = "טוען…";
+}
+
+function toast(msg) {
+  const el = document.createElement("div"); el.className = "toast"; el.textContent = msg;
+  $("toasts").appendChild(el); setTimeout(() => el.remove(), 6000);
+}
+
+/* ---------- interactions ---------- */
+
+$("month").addEventListener("change", e => { state.month = e.target.value; state.category = null; render(); });
+$("refresh").addEventListener("click", () => load());
+$("clearFilter").addEventListener("click", () => { state.category = null; render(); });
+
+const chartEl = $("chart"), tip = $("tip");
+chartEl.addEventListener("click", e => {
+  const col = e.target.closest(".bar-col"); if (!col) return;
+  state.category = state.category === col.dataset.cat ? null : col.dataset.cat; render();
+});
+chartEl.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.target.click(); } });
+chartEl.addEventListener("mousemove", e => {
+  const col = e.target.closest(".bar-col");
+  if (!col) { tip.style.opacity = 0; return; }
+  tip.textContent = col.dataset.tip; tip.style.opacity = 1;
+  const w = tip.offsetWidth;
+  tip.style.left = Math.min(window.innerWidth - w - 8, Math.max(8, e.clientX - w / 2)) + "px";
+  tip.style.top = (e.clientY - 40) + "px";
+});
+chartEl.addEventListener("mouseleave", () => { tip.style.opacity = 0; });
+
+// drag a payment row onto a bar
+let dragId = null;
+$("list").addEventListener("dragstart", e => {
+  const tr = e.target.closest("tr.pay"); if (!tr) return;
+  dragId = tr.dataset.id; tr.classList.add("dragging");
+  e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", dragId);
+});
+$("list").addEventListener("dragend", e => { const tr = e.target.closest("tr.pay"); if (tr) tr.classList.remove("dragging"); clearDrop(); });
+chartEl.addEventListener("dragover", e => {
+  const col = e.target.closest(".bar-col"); if (!col || !dragId) return;
+  e.preventDefault(); clearDrop(); col.classList.add("drop");
+});
+chartEl.addEventListener("dragleave", e => { if (!chartEl.contains(e.relatedTarget)) clearDrop(); });
+chartEl.addEventListener("drop", e => {
+  const col = e.target.closest(".bar-col"); if (!col) return;
+  e.preventDefault(); clearDrop();
+  const id = e.dataTransfer.getData("text/plain") || dragId; dragId = null;
+  askMove(id, col.dataset.cat);
+});
+function clearDrop() { chartEl.querySelectorAll(".drop").forEach(x => x.classList.remove("drop")); }
+
+// dropdown alternative (touch screens)
+$("list").addEventListener("change", e => {
+  if (!e.target.matches("select.move") || !e.target.value) return;
+  const id = e.target.dataset.id, cat = e.target.value; e.target.value = "";
+  askMove(id, cat);
+});
+
+let moving = null;
+function askMove(id, newCat) {
+  const row = rowsOfMonth().find(r => r.id === id); if (!row) return;
+  if (row.category === newCat) { toast("התשלום כבר בקטגוריה הזאת"); return; }
+  moving = { row, newCat };
+  const p = state.payees[row.payee];
+  $("rememberTitle").textContent = `העברה ל"${catName(newCat)}"`;
+  $("rememberDesc").textContent = `${row.payee} · ${money.format(row.amount)} · כרגע: ${catName(row.category)}`;
+  $("rememberChk").checked = false;
+  $("rememberLabel").value = p ? (p.your_label || "") : "";
+  $("rememberNote").value = p ? (p.note || "") : "";
+  $("rememberDlg").showModal();
+}
+
+$("rememberDlg").addEventListener("close", async () => {
+  if ($("rememberDlg").returnValue !== "ok" || !moving) { moving = null; return; }
+  const { row, newCat } = moving; moving = null;
+  const url = store("st_webhook2"), token = store("st_token2");
+  if (!url || !token) {
+    toast("תיקון קטגוריה יעבוד אחרי שתרחיש 2 ב-Make יוגדר (כפתור ⚙)");
+    return;
+  }
+  const body = { token, month: state.month, id: row.id, new_category: newCat };
+  if ($("rememberChk").checked) {
+    body.remember = { payee: row.payee, label: $("rememberLabel").value.trim(), note: $("rememberNote").value.trim(), typical_amount: row.amount };
+  }
+  state.pending.set(row.id, { category: newCat, until: Date.now() + 90000 });
+  render();
+  try {
+    const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    toast(`נשלח: ${row.payee} ← ${catName(newCat)}. הגיליון יתעדכן בעוד כמה שניות`);
+    setTimeout(load, 4000);
+  } catch (err) {
+    state.pending.delete(row.id); render();
+    toast("שליחת התיקון נכשלה: " + err.message);
+  }
+});
+
+$("settingsBtn").addEventListener("click", () => {
+  $("setUrl").value = store("st_webhook2") || ""; $("setToken").value = store("st_token2") || "";
+  $("settingsDlg").showModal();
+});
+$("settingsDlg").addEventListener("close", () => {
+  if ($("settingsDlg").returnValue !== "ok") return;
+  store("st_webhook2", $("setUrl").value.trim()); store("st_token2", $("setToken").value.trim());
+  toast("ההגדרות נשמרו בדפדפן הזה");
+});
+
+/* ---------- start ---------- */
+
+$("every").textContent = CONFIG.refreshSeconds;
+render();
+load();
+setInterval(() => { if (!document.hidden) load(); }, CONFIG.refreshSeconds * 1000);
+setInterval(() => { if (state.fresh.size) render(); }, 20000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+</script>
+</body>
+</html>
