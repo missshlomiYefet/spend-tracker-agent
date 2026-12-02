@@ -7,7 +7,9 @@ Version 0.2 (planning)  |  30 Nov 2026  |  Platform: Make + Anthropic Claude + G
 > **Status of this project**
 > Done: this specification, the architecture document with flow diagrams (Architecture.md) and a fake-data Google Sheet file (spend-tracker-fake-data.xlsx).
 >
-> Not built yet: the Make scenarios, the dashboard page and the GitHub repository. This document is the plan they will be built from.
+> Built: Make scenario 1 (ingest and classify), the GitHub repository, and the dashboard on GitHub Pages (section 9) with a live test workflow.
+>
+> Not built yet: Make scenario 2 (category corrections from the dashboard).
 >
 > The flow, database and dashboard sections of this specification are summarized, with diagrams, in Architecture.md in the same GitHub repository.
 
@@ -391,39 +393,166 @@ Categories: ten rows with key, display_name_en, display_name_he and color; used 
 
 ## 9. Dashboard (GitHub Pages)
 
-### 9.1 Features
+**Live:** https://missshlomiyefet.github.io/spend-tracker-agent/
 
-- **Monthly view:** a month selector (one tab per month, shown as "November 2026").
-- **Bar chart:** one bar per category showing that month's total.
-- **Hover:** a tooltip with the exact amount, for example "Groceries: 1,744.25 NIS (7 payments)".
-- **Click a bar:** opens the list of payments in that category (date, payee or the user's label, amount).
-- **Drag and drop:** drag a payment onto another category to re-categorize it. A popup asks "Remember this payee?" with optional label and note.
-- **Unrecognized** is highlighted as the to-do list. Payee names render right-to-left correctly.
+### 9.1 Overview and technology
 
-### 9.2 How it reads and writes
+- **One file:** `docs/index.html`, with its HTML, CSS and JavaScript inline. There is no build step and no JavaScript library. The only external resource is the Rubik font from Google Fonts. If the font doesn't load, the page falls back to the system font.
+- **Hosting:** GitHub Pages, published from the `main` branch, `/docs` folder. Every push to `main` republishes the page within about a minute.
+- **Language and direction:** Hebrew, right-to-left (`<html lang="he" dir="rtl">`). Amounts use `Intl.NumberFormat("he-IL")` in shekels (₪), and month names use the Hebrew locale (for example "דצמבר 2026").
+- **Settings:** everything adjustable sits in one `CONFIG` object at the top of the script:
 
-| **Direction** | **How** |
-| --- | --- |
-| Read | The page fetches the selected month's tab, the Payees tab and the Categories tab. For the fake-data demo the sheet can be shared as view-only and read through Google's CSV (gviz) endpoint. For real data, use a small Google Apps Script web app that checks the token. |
-| Write | Only through Make scenario 2 (section 7.2). The page never writes to the sheet directly. |
+| **Setting** | **Value** | **Meaning** |
+| --- | --- | --- |
+| sheetId | the Google Sheet ID | The sheet the page reads |
+| firstMonth | 2026-08 | The first month tab to look for |
+| refreshSeconds | 15 | How often the page reloads the data |
+| timeZone | Asia/Jerusalem | Used to find the current month |
+| lowConfidence | 0.6 | Below this value, the confidence badge is shown in red |
 
-### 9.3 Suggested repository layout
+### 9.2 Layout and functionality
+
+From top to bottom:
+
+1. **Header:** the title, a subtitle, a live indicator (a green dot with "updated HH:MM:SS"), the month selector, a refresh button (⟳) and a settings button (⚙).
+2. **Summary cards:** this month's total, the number of payments, and the number of unrecognized payments, shown in red because they are the user's to-do list.
+3. **Bar chart, "Spending by category":** one bar per category, in the order and colors of the Categories tab.
+   - The amount is printed above each bar, rounded to whole shekels.
+   - **Hover:** a tooltip with the exact amount and count, for example "מכולת / סופר: ‏1,744.25 ₪ (8 payments)".
+   - **Click a bar:** filters the payment list to that category, and the list title shows the category's count and total. Click the bar again, or "Show all", to clear the filter.
+   - Bars can be focused with the keyboard and opened with Enter or Space.
+   - A category with no payments this month still has a faded bar, so all ten categories are always visible.
+4. **Payment list:** newest first.
+   - Columns: date and time, payee, amount, category, confidence, and "move to…".
+   - If the payee has a label in the Payees tab (for example "Piano teacher"), the label is shown under the Bit name.
+   - Hover a row to see the original notification text.
+   - Confidence is shown as a badge: red when below 0.6, and "manually corrected" for rows the user fixed.
+5. **Moving a payment to another category:** two ways that do the same thing.
+   - **Drag** a row onto a bar (desktop). The target bar gets a dashed outline.
+   - **Pick a category** in the row's "move to…" list (works on phones, where dragging isn't available).
+
+   Either way, a dialog opens with "Remember this payee next time?", plus an optional label and note. It is pre-filled when the payee already has a rule. On confirm, the page sends the correction to Make scenario 2 (see 9.6).
+6. **Footer:** the refresh interval, a note that Aug–Nov 2026 are fake data, and a link to the repository.
+
+### 9.3 Color palette
+
+**Category colors** come from the `color` column of the Categories tab. Changing a color in the sheet changes the chart on the next refresh. The same ten colors are built into the page as a fallback, in case the Categories tab can't be read.
+
+| **Key** | **Hebrew name** | **Color** |
+| --- | --- | --- |
+| parking | חניה | `#4F81BD` blue |
+| fuel | דלק | `#C0504D` red |
+| groceries | מכולת / סופר | `#9BBB59` green |
+| shopping_clothes | קניות - ביגוד | `#8064A2` purple |
+| shopping_toys | קניות - צעצועים | `#F79646` orange |
+| shopping_school_equipment | קניות - ציוד לבית הספר | `#4BACC6` teal |
+| eating_out | אוכל בחוץ | `#E46C0A` dark orange |
+| extracurricular | חוגים | `#77933C` olive |
+| donations | תרומות | `#B65708` brown |
+| unrecognized | לא מזוהה | `#7F7F7F` gray, with diagonal stripes |
+
+The unrecognized bar has diagonal stripes, so it reads as "needs attention" and not just as one more category.
+
+**Interface colors** are CSS variables on `:root`. A dark set is used automatically when the device is in dark mode (`prefers-color-scheme: dark`).
+
+| **Token** | **Light** | **Dark** | **Used for** |
+| --- | --- | --- | --- |
+| --bg | `#f6f5f2` | `#161514` | Page background (warm off-white) |
+| --surface | `#ffffff` | `#201f1d` | Cards, panels, dialogs |
+| --surface-2 | `#f0eee9` | `#2a2926` | Hover backgrounds, neutral badges |
+| --text | `#1f1d1a` | `#f1eee8` | Main text |
+| --muted | `#6b665e` | `#a9a398` | Secondary text, table headers |
+| --border | `#e2ded6` | `#3a3834` | Borders and row dividers |
+| --accent | `#2f6fdf` | `#7aa7ff` | Primary button, selected bar, drop target |
+| --accent-soft | `#e6eefc` | `#23314d` | Selected bar background, "manually corrected" badge |
+| --new | `#fff4cc` | `#4a3f17` | Highlight of a newly arrived payment |
+| --danger | `#b4412f` | `#ff8a73` | Unrecognized count, low confidence, errors |
+| --ok | `#2e7d4f` | `#7fd6a2` | Live indicator dot |
+
+### 9.4 How it connects to the Google Sheet
+
+The page reads the sheet directly from the browser through Google's CSV export (the "gviz" endpoint). It needs no server, no API key and no sign-in:
 
 ```
-spend-tracker/
-  spec.md                     (this document)
-  Architecture.md             (flow, DB, dashboard, with Mermaid diagrams)
-  docs/image1.png             (screenshot of the Bit notification)
-  dashboard/index.html        (published with GitHub Pages)
-  dashboard/app.js, style.css
-  sample-data/spend-tracker-fake-data.xlsx
-  make/                       (exported scenario blueprints, secrets removed)
+https://docs.google.com/spreadsheets/d/<sheetId>/gviz/tq?tqx=out:csv&headers=1&sheet=<tab name>
+```
+
+- **Sharing:** for this to work, the sheet is shared as "Anyone with the link: Viewer". This is fine for the fake-data demo, but anyone with the sheet ID (which is visible in the page code) can read **every** tab. Real data would need a private sheet behind a small Google Apps Script web app that checks a token (see section 10).
+- **Tabs read on every load, in parallel:**
+  - **Categories:** labels, order and colors.
+  - **Payees:** the user's labels and notes.
+  - **Every month tab** from `firstMonth` (2026-08) up to the current month in Israel time. A new month appears in the selector by itself once Make creates its tab.
+- **Parsing:** a small built-in CSV parser handles quoted fields and doubled quotes, for example `ש""ח` in the notification text. The `amount` and `confidence` values are converted to numbers.
+- **A Google quirk to handle:** when a requested tab doesn't exist, Google returns the **first** tab instead of an error. So for each month the page keeps only rows whose timestamp starts with that month (for example `2026-12`). Months whose tab is missing simply don't appear.
+- **Timestamp formats:** the sheet contains three formats: `2026-11-01 09:13` from the fake data, `2026-12-02T21:31:29+02:00` from early Make runs, and `2026-12-02 22:55:29` from current Make runs. The page normalizes them by replacing "T" with a space and keeping the first 19 characters. This makes sorting and month matching consistent.
+- **Missing pieces don't break the page:** if the Categories tab fails, the built-in categories are used. If Payees fails, the page shows no labels. If one month fails, the other months still show.
+- **Read only:** the page never writes to the sheet. Corrections go through Make scenario 2 (9.6).
+
+### 9.5 Loading and refreshing
+
+- **First load:** the page draws its empty frame at once, then loads all tabs. While loading, the live dot pulses and shows "טוען…" (loading). When the data arrives, it shows the newest month that has data.
+- **Automatic refresh:** every 15 seconds the page reloads all tabs.
+  - It skips the refresh while the browser tab is hidden, which saves requests.
+  - A loop guard stops a new load from starting while one is still running.
+  - Each request adds a timestamp parameter and uses `cache: "no-store"`, so neither the browser nor Google serves an old copy.
+- **Manual refresh:** the ⟳ button loads immediately.
+- **New payments:** the page remembers which payment ids it has already shown. When a refresh brings a new id:
+  - a toast pops up at the bottom for 6 seconds, for example "תשלום חדש: שופרסל · 412.30 ₪ ← מכולת / סופר";
+  - the month selector switches to the month of the new payment;
+  - the row is highlighted in yellow (`--new`) for 60 seconds;
+  - the totals and the bar of its category grow.
+
+  On the first load nothing counts as new, so opening the page doesn't flood it with toasts.
+- **Errors:** if a load fails (for example, no network), the page keeps showing the last data it had. The live indicator turns gray with "שגיאה בטעינה, מנסה שוב" (loading error, retrying), and the next scheduled refresh tries again.
+- **Corrections in progress:** after the user moves a payment, the row shows the new category right away, at reduced opacity. This optimistic display lasts until the sheet confirms the change, or for at most 90 seconds. The page also reloads 4 seconds after the correction is sent.
+- **Expected delay end to end:** Make usually writes the row 5–15 seconds after the notification. The dashboard picks it up on its next refresh, so a new payment typically appears within 15–30 seconds.
+
+### 9.6 Writing corrections (scenario 2)
+
+- The page sends a JSON POST to the scenario 2 webhook: `{ token, month, id, new_category, remember? }`. `remember` holds `{ payee, label, note, typical_amount }` and is sent only when the user ticks "Remember".
+- The webhook URL and its token are entered once in the ⚙ settings dialog. They are stored only in that browser's `localStorage` (keys `st_webhook2` and `st_token2`), never in the repository.
+- If they are not set (scenario 2 isn't built yet), confirming a move shows a toast explaining that scenario 2 isn't configured, and nothing is sent.
+- If sending fails, the optimistic change is undone and a toast shows the error.
+
+### 9.7 Mobile responsiveness
+
+- The viewport is `width=device-width, initial-scale=1`. The page has a 16px side margin and a maximum width of 1080px on large screens.
+- **Below 720px wide:**
+  - The summary cards switch from three columns to two. The "unrecognized" card spans the full width, and the numbers get a bit smaller.
+  - The chart is slightly shorter (230px). Each bar keeps a minimum width of 52px, and the chart **scrolls sideways inside its own panel** when ten bars don't fit. The page itself never scrolls sideways.
+  - The payment list hides the category and confidence columns. The row's position under the selected bar, and the "move to…" list, still show the category.
+  - Cell padding is smaller, the "move to…" list is narrower (96px), and long payee names wrap.
+  - The list panel can scroll sideways as a last resort, so the page never gets wider than the screen.
+- **Touch:** dragging needs a mouse, so the "move to…" list in every row is the phone way to fix a category. Bar amounts are printed above the bars, so the hover tooltip isn't needed on touch screens.
+- Dialogs are at most `100vw − 32px` wide, and toasts at most `100vw − 32px`.
+- **Checked:** at 375×812 (phone size), the page width equals the screen width, with no horizontal page scroll.
+
+### 9.8 Live demo for reviewers
+
+The GitHub Actions workflow `.github/workflows/send-test-payment.yml` (**Actions → Send test payment → Run workflow**) sends a simulated Bit notification to Make scenario 1, exactly like MacroDroid does. Reviewers can watch the dashboard update in real time.
+- The webhook URL and token come from the repository secrets `MAKE_WEBHOOK_URL` and `MAKE_TOKEN`.
+- Running the workflow requires write access to the repository.
+- The test cases and their expected results are in TESTING.md.
+
+### 9.9 Repository layout (as built)
+
+```
+spend-tracker-agent/
+  README.md                          (overview and dashboard link)
+  spec.md                            (this document)
+  Architecture.md                    (flow, DB, dashboard, with Mermaid diagrams)
+  TESTING.md                         (live test cases for reviewers)
+  docs/index.html                    (the dashboard, published with GitHub Pages)
+  docs/image1.png                    (screenshot of the Bit notification)
+  .github/workflows/send-test-payment.yml
+  send-test-payment.ps1              (the same tests from PowerShell)
+  spend-tracker-fake-data.xlsx       (the fake data imported into Google Sheets)
 ```
 
 ## 10. Security and privacy
 
 - **Secrets never go in the repo.** A "secret file" in a repository is not secret: public repos are readable by anyone and git history keeps deleted files; even for a private repo, GitHub Pages serves its files publicly, and anything the page's JavaScript needs is downloaded to the visitor's browser.
-- The dashboard asks for its token when opened and keeps it in the browser's localStorage. The webhook URLs are entered the same way (or stored outside the repo).
+- The dashboard keeps the scenario 2 webhook URL and token in the browser's localStorage, entered once in its ⚙ settings dialog. The test workflow reads the scenario 1 URL and token from GitHub repository secrets.
 - Both webhooks reject any request without the correct token; the two scenarios use different tokens.
 - The Anthropic API key lives only inside Make's connection.
 - MacroDroid forwards only Bit transfer notifications, so other notification content (messages, apps) never leaves the phone. The SMS path is not used.
