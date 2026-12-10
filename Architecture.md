@@ -201,6 +201,28 @@ sequenceDiagram
 | Mobile | Below 720px: two summary cards per row; the chart scrolls sideways inside its own panel; the list hides the category and confidence columns; the "move to…" list replaces dragging. Checked at 375px wide with no horizontal page scroll. |
 | Secrets | No token or URL is in the repo. The scenario 2 URL and token live in the browser's localStorage. The test workflow uses GitHub secrets. |
 
+## 6. Business Expense Agent (plan only, not built)
+
+A separate Claude agent, planned in [spec.md](spec.md) section 14. It is not connected to Make: it runs on Claude Managed Agents, on a schedule, and reads the same Google Sheet. It is plan only, because today only Bit payments are captured, and parking and fuel are usually paid by card or apps.
+
+```mermaid
+flowchart TD
+    T(["Schedule: 20:00 on the 28th-31st<br/>Asia/Jerusalem"]) --> D{"Is tomorrow<br/>the 1st?"}
+    D -- no --> X(["End, nothing read"])
+    D -- yes --> C["Claude reads the goal<br/>and everything so far"]
+    C --> Q{"Claude chooses<br/>the next action"}
+    Q -- "use a tool" --> TL["Run the tool:<br/>rules, expenses, calendar,<br/>Gmail, read receipt, save to Drive,<br/>record expense, ask user, suggest rule"]
+    TL -- "result added" --> C
+    Q -- "done" --> S(["Write the summary<br/>and stop"])
+```
+
+The loop is the cycle between "Claude chooses the next action" and "Run the tool". No code decides the order of the steps: Claude decides which expense to check, which tool to use, what to search for, when to ask the user and when the work is done.
+
+| **Reads (Google Sheet tabs)** | **Writes (adds rows only)** |
+| --- | --- |
+| Month tabs (expenses), Work companies, Work cars, approved rows of Rules, answered Questions | Business expenses (ready for Hilan), Questions, suggested rules in Rules, receipt files in Drive |
+
+
 ## Legend
 
 - **Solid arrows**: the live path (Bit notification).

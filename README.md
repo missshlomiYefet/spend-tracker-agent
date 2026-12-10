@@ -12,6 +12,8 @@ An AI agent that captures each Bit payment from an Android phone, classifies it 
 4. The payment is saved in Google Sheets, one tab per month.
 5. The dashboard (GitHub Pages) reads the sheet and shows a bar chart per category.
 
+**Planned (not built):** a Business Expense Agent on Claude Managed Agents that runs on the last day of each month, finds business expenses (parking near work companies, fuel for the work car), files their receipts and prepares the details for Hilan. See [spec.md](spec.md) section 14.
+
 ## Files
 
 | File | What it is |

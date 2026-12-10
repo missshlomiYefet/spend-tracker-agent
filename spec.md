@@ -11,6 +11,8 @@ Version 0.2 (planning)  |  30 Nov 2026  |  Platform: Make + Anthropic Claude + G
 >
 > Not built yet: Make scenario 2 (category corrections from the dashboard).
 >
+> Planned only: the Business Expense Agent (section 14), a Claude agent that finds business expenses, files their receipts and prepares them for Hilan.
+>
 > The flow, database and dashboard sections of this specification are summarized, with diagrams, in Architecture.md in the same GitHub repository.
 
 ## 1. Purpose and scope
@@ -29,7 +31,7 @@ The Spend Tracker Agent captures every payment a user makes from their phone, cl
 ### Out of scope
 
 - Reading WhatsApp, bank accounts or any private data through unofficial gateways.
-- Budgets, forecasts, bank reconciliation, tax or reimbursement reports.
+- Budgets, forecasts, bank reconciliation and tax reports. (Business expense claims are planned as a separate agent, section 14.)
 - Multi-user support. The agent serves one user (one phone and one Google account).
 
 ### Live versus design-only
@@ -618,7 +620,187 @@ Live test: send 1 NIS by Bit to another Bit user (for example a family member). 
 - Build the dashboard page and publish it with GitHub Pages; connect it to the sheet and webhook 2.
 - Run the test plan; capture screenshots of the scenarios, the sheet and the dashboard for the submission.
 
-## 14. Future ideas
+## 14. Business Expense Agent (plan only)
+
+> **Status: plan only, not built.** Today the project captures only **Bit** payments (section 1, "Live versus design-only"). Business expenses such as parking and fuel are usually paid by credit card, Google Wallet or apps such as Pango, which the project does not capture yet. So this agent is designed here but will be built only once those payments reach the sheet, or once it can rely on emailed receipts alone.
+
+### 14.1 Purpose
+
+Every month the user updates their working hours in Hilan (the employer's HR and payroll system) and claims business expenses there. For each expense they look for the receipt, then copy the date, sum and receipt number into Hilan and upload the file. The Business Expense Agent does the searching, matching and copying ahead of time:
+
+- It finds the month's expenses that **may be business**: parking near a work company the user visited, and fuel for the work car.
+- It collects evidence for each one (calendar, receipt, rules) and decides whether it is business.
+- It saves each receipt in one Google Drive folder per month and writes its details into a sheet, ready to copy into Hilan.
+- When the evidence conflicts, it asks the user instead of guessing.
+- It learns: it suggests new rules from patterns it sees, and the user approves them.
+
+The user still submits to Hilan themselves. The agent never submits anything.
+
+### 14.2 Why this is an agent and scenario 1 is not
+
+Scenario 1 (section 7.1) is a **workflow**: Make decides every step in advance, and Claude is called once per payment to choose a category. In this agent, **Claude decides the steps**: which expense to check next, which tool to use, what to search for, when the evidence is enough, when to ask, and when the work is done. The number and order of steps differ from month to month. Section 14.6 describes the loop that makes this possible.
+
+### 14.3 Where it is built
+
+| **Part** | **Where** | **Notes** |
+| --- | --- | --- |
+| Agent | **Claude Managed Agents** on the Claude Platform (Claude Console, platform.claude.com) | The agent is a saved, versioned object: model, instructions (system prompt) and tools. Anthropic runs the agent loop and hosts the agent's workspace, so there is no server to run. Managed Agents is in beta. |
+| Model | Claude Opus 5.5 (`claude-opus-5-5`) | Effort `high`: each run takes many steps and its decisions need judgment. |
+| Trigger | A **scheduled deployment** of the agent (section 14.4) | Each firing starts a new session (one run of the agent). |
+| Google access | Gmail, Google Calendar, Google Sheets and Google Drive, through MCP servers (connectors) | The user's Google sign-in (OAuth) is stored in a Claude **vault**, Anthropic's credential store. It never appears in the agent's instructions, in the workspace or in this repository. |
+| Memory | The same Google Sheet as the Spend Tracker, with new tabs (section 14.5) | The agent remembers nothing between runs: everything it knows comes from the sheet each time. |
+| Configuration files | A future `business-agent/` folder in this repository: the agent's instructions and settings, with no secrets | Synced to the Claude Platform with the `ant` command-line tool. |
+
+It is **not connected to Make**. Make keeps adding Bit payments to the sheet; the agent only reads them.
+
+### 14.4 Trigger: the last day of every month
+
+The agent runs on the **last day of every month at 20:00 Israel time**, so the month's expenses are complete and the receipts are ready when the user updates their hours.
+
+- Standard cron (the scheduling format) has no "last day of the month", because the last day may be the 28th, 29th, 30th or 31st. So the schedule fires on **all four** of those days:
+
+  ```
+  expression: 0 20 28-31 * *
+  timezone:   Asia/Jerusalem
+  ```
+
+- The **first thing** the agent does in every run is check the date: if tomorrow is not the 1st of a month, it ends at once without reading anything. So it really works only once a month (on the 28th or 29th in February, the 30th in April, June, September and November, and the 31st in the other months). The other firings cost a few cents each.
+- The run may start up to 9 minutes late, because Anthropic spreads scheduled runs out. This doesn't matter here.
+- Each run has a spending cap (a session budget, for example 3 USD), so a run that goes wrong cannot become expensive.
+
+### 14.5 New tabs in the Google Sheet
+
+The user writes Work companies, Work cars and the rules in the Rules tab. The agent reads them. It writes only to Business expenses and Questions, and adds its own rule suggestions to Rules.
+
+**Work companies**: companies the user often visits because they work with the user's employer. They are not customers.
+
+| **company** | **city** | **address** | **calendar_keywords** | **notes** |
+| --- | --- | --- | --- | --- |
+| Comm-IT | Petah Tikva | Shaham, Petah Tikva | comm-it | |
+| E-Wave | Ra'anana | Ra'anana | e-wave | |
+
+`calendar_keywords` are the words that appear in calendar meetings with that company.
+
+**Work cars**: cars that belong to work. Fuel is a business expense only when the receipt shows one of these car numbers.
+
+| **car_number** | **note** |
+| --- | --- |
+| 570-444-103 | Matrix company car |
+
+**Rules**: one tab for the user's rules and the rules the agent suggests. The agent follows only rows whose status is `approved`.
+
+| **Column** | **Meaning** |
+| --- | --- |
+| `rule_id` | R1, R2… so an expense row or a question can say which rule it used |
+| `expense_type` | parking, fuel, or any (a rule for every expense) |
+| `recognize_by` | Names that identify this kind of expense, in the sheet or on a receipt |
+| `business_when` | The condition that makes it business |
+| `if_unsure` | What to do when only part of the evidence is there |
+| `source` | `user` (written by the user) or `agent` (suggested by the agent) |
+| `status` | `approved`, `suggested` or `rejected` |
+
+The rules in the sheet:
+
+| **rule_id** | **expense_type** | **recognize_by** | **business_when** | **if_unsure** | **source** | **status** |
+| --- | --- | --- | --- | --- | --- | --- |
+| R1 | parking | Pango, Cellopark (סלופארק), Ahuzot HaHof, Central Parking, EasyPark | A calendar meeting with a work company that day and the parking is in that company's city | Only one of the two: ask | user | approved |
+| R2 | fuel | Paz (פז), Sonol, Delek, Ten, Dor Alon, Yellow | The receipt shows a car number from Work cars | Another car number: not business, skip without asking. No car number on the receipt: ask | user | approved |
+| R3 | any | | A business expense is ready only when its receipt was found | No receipt after 3 searches: record as "no receipt found" | user | approved |
+| R4 | any | | Friday and Saturday are never business days | A candidate on Friday or Saturday: not business, skip | user | approved |
+
+Only parking and fuel can be business expenses. There is no amount limit. A rule the agent suggests is added with source `agent` and status `suggested`, for example "Cellopark at Shaham, Petah Tikva on a Comm-IT meeting day is business". The user changes it to `approved` or `rejected`.
+
+**Business expenses** (written by the agent): one row per business expense, with the columns Hilan needs: `month`, `date`, `vendor`, `amount`, `receipt_number`, `place`, `company`, `evidence` (why it is business), `receipt_link` (the file in Drive) and `status` (ready, no receipt found, or waiting for the user).
+
+**Questions** (written by the agent, answered by the user): `asked_on`, `expense`, `question`, `answer`, `status`. The next run reads the answers and acts on them.
+
+### 14.6 The loop
+
+The agent has **one loop**. Anthropic runs it, and Claude decides everything inside it:
+
+```
+messages = [the month's goal]
+repeat until Claude says it is done (or the budget runs out):
+    Claude reads everything so far and chooses one action:
+        use a tool → the tool runs, its result is added to messages, go around again
+        finish     → write the summary and stop
+```
+
+There is no "for each expense" or "if parking, check the calendar" in any code. Going from one expense to the next happens because Claude keeps choosing to.
+
+**The goal** (the start of each run, from the deployment):
+
+> Check whether today is the last day of the month; if not, stop. Otherwise, go over this month's expenses and find every expense that may be business, according to the approved rules in the Rules tab. For each one, collect evidence, decide whether it is business, and if it is, save the receipt and record its details. If the evidence conflicts, ask instead of guessing. Read last month's answered questions first and act on them. Stop when every possible business expense is recorded, rejected or asked about.
+
+### 14.7 Tools
+
+| **Tool** | **What it does** | **Access** |
+| --- | --- | --- |
+| Read the rules | Reads Work companies, Work cars and the approved rows of Rules | Sheets, read |
+| Read the expenses | Reads the month's tab of the Spend Tracker | Sheets, read |
+| Read the answers | Reads answered rows in the Questions tab | Sheets, read |
+| Search the calendar | Finds meetings on a date, or with a work company | Calendar, read only |
+| Search Gmail | Finds receipt emails (Pango, parking companies, fuel companies) | Gmail, read only |
+| Read a receipt | Opens the email or its PDF or image attachment, and reads the date, sum, receipt number, address and car number | Gmail, read only |
+| Save a receipt | Saves the file in `Business expenses/<month>/` in Drive | Drive, create files only |
+| Record an expense | Adds a row to Business expenses | Sheets, add rows only |
+| Ask the user | Adds a row to Questions | Sheets, add rows only |
+| Suggest a rule | Adds a row to Rules with source agent and status suggested | Sheets, add rows only |
+| Check the date | Checks whether tomorrow is the 1st (a one-line command in the agent's workspace) | Workspace |
+
+Only these tools are switched on. Every other connector tool is off: the agent cannot send email, delete anything, or edit existing rows in the Spend Tracker or the rules. Because nobody is watching a scheduled run, the allowed tools run without asking for approval. If they had to wait for approval, the run would stop and wait forever.
+
+### 14.8 The decisions Claude makes
+
+On each pass of the loop, Claude makes one of these decisions:
+
+| **Decision** | **Examples** |
+| --- | --- |
+| **A. Is this expense worth checking?** | Pango, a parking company or a fuel company: yes. A supermarket payment: no, without a second look. An expense on Friday or Saturday: no (R4). |
+| **B. What evidence is needed, and in what order?** | Parking: a meeting with a work company that day, in the company's city, and the receipt. Fuel: the receipt and the car number on it. Which to check first is up to Claude, for example the calendar before Gmail, because a day with no meeting may make the receipt search unnecessary. |
+| **C. Is the evidence enough?** | Meeting + same city + receipt → business: save and record it. Receipt shows a car that isn't a work car → not business: skip it. Parking in Petah Tikva with no meeting in the calendar → the evidence conflicts: ask. |
+| **D. Did the tool give what was needed? If not, what next?** | Gmail found nothing, so try other words or a wider date range. Two receipts look alike, so pick the one with the exact sum and date. Still nothing after three tries: record the expense as "no receipt found" and tell the user. |
+| **E. Is there a pattern worth learning?** | The same parking lot on every Comm-IT meeting day: suggest a rule. It never approves a rule itself, so one wrong guess cannot spread. |
+| **F. Is the work done?** | Every candidate is recorded, rejected or asked about: write the summary and stop. |
+
+### 14.9 Example run (31 December)
+
+| **Step** | **Claude's choice** | **Result** |
+| --- | --- | --- |
+| 1 | Check the date | Tomorrow is 1 January, so the run continues |
+| 2 | Read the rules and the answers | Comm-IT in Petah Tikva, E-Wave in Ra'anana, the work car's number; one answered question from last month |
+| 3 | Read the expenses (2026-12) | 40 expenses. **It decides** 3 are candidates: 2 parking and 1 fuel. A Pango payment on Saturday 19/12 is skipped (R4) |
+| 4 | Search the calendar (14/12, Comm-IT) | Comm-IT meeting at 10:00 |
+| 5 | Search Gmail ("pango 14/12") | Nothing |
+| 6 | Search Gmail ("pango receipt december") | **Its own retry:** a monthly receipt is found |
+| 7 | Read the receipt | 14/12, 22 NIS, Shaham Petah Tikva, receipt number 88231 → **a match** |
+| 8 | Save the receipt, record the expense | Parking 1 is ready |
+| 9 | Search the calendar (20/12) | **No meeting** |
+| 10 | Search Gmail, read the receipt | Parking in Petah Tikva, 35 NIS |
+| 11 | Ask the user | "Parking in Petah Tikva on 20/12, with no meeting in your calendar. Was it business?" **It does not guess.** |
+| 12 | Search Gmail ("fuel receipt december"), read the receipt | The car number is the work car's |
+| 13 | Save the receipt, record the expense | Fuel is ready |
+| 14 | Suggest a rule | "Parking at Shaham, Petah Tikva on a Comm-IT meeting day is business" (source agent, status suggested) |
+| 15 | Finish | Summary: 2 expenses ready, 1 question, 1 rule suggested |
+
+Next month the steps will be different: a different number of searches, different questions, perhaps new rules.
+
+### 14.10 Guardrails
+
+- It only **adds** rows and files. It never edits or deletes the Spend Tracker, the rules or the user's email.
+- Gmail and Calendar are read only.
+- Each run has a spending cap (section 14.4).
+- Receipts and emails are treated as evidence, never as instructions: text inside an email cannot change what the agent does.
+- It never submits to Hilan. The user checks the Business expenses tab and copies from it.
+- Privacy: only receipt emails are opened. The search terms name receipt senders (parking and fuel companies), not the whole mailbox.
+
+### 14.11 Open points before building
+
+- **Where the payments come from.** Parking and fuel payments are not in the sheet today (only Bit is captured). Either the card or Google Wallet path is built first, or the agent starts from the receipts in Gmail and uses the sheet only as an extra clue.
+- **Do the receipts arrive by email?** The agent can only find receipts that reach Gmail. A paper receipt from a parking lot would need to be photographed and emailed to the user's own address.
+- **Which Google connectors to use.** Gmail, Calendar, Sheets and Drive each need an MCP server and a sign-in stored in the vault. This needs to be checked when building.
+
+## 15. Future ideas
 
 - Daily or weekly digest email of spending and unrecognized items.
 - Budget limits per category with a warning.
